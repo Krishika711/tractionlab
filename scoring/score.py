@@ -32,8 +32,9 @@ def compute_score(data):
     """Demand Score with a confidence band.
 
     data keys: visitors, signups, price_clicks (required);
-    ad_impressions, ad_clicks, messages_sent, replies,
-    market_threads, resonance_mean (1 to 10), competitors (optional).
+    ad_impressions, ad_clicks, outreach_sent, outreach_replies,
+    market_discussions, persona_mean_rating (1 to 10), competitor_count (optional).
+    Names match the frontend's ScoreInputs type.
     """
     visitors = data["visitors"]
     if visitors < MIN_VISITORS:
@@ -52,17 +53,18 @@ def compute_score(data):
         intent_parts.append(
             (_rate_triplet(data.get("ad_clicks", 0), data["ad_impressions"]), TARGETS["ad_ctr"])
         )
-    if data.get("messages_sent"):
+    if data.get("outreach_sent"):
         intent_parts.append(
-            (_rate_triplet(data.get("replies", 0), data["messages_sent"]), TARGETS["reply"])
+            (_rate_triplet(data.get("outreach_replies", 0), data["outreach_sent"]), TARGETS["reply"])
         )
 
-    market = min(1.0, data.get("market_threads", 0) / 20)
-    resonance = max(0.0, (data.get("resonance_mean", 1) - 1) / 9)
-    competition = min(1.0, data.get("competitors", 0) / 10)
+    market = min(1.0, data.get("market_discussions", 0) / 20)
+    resonance = max(0.0, (data.get("persona_mean_rating", 1) - 1) / 9)
+    competition = min(1.0, data.get("competitor_count", 0) / 10)
     multiplier = 1 - COMPETITION_PENALTY * competition
 
     scores = []
+    mid_parts = {}
     for i in range(3):  # 0 = low, 1 = mid, 2 = high
         intent = sum(_scaled(r[i], t) for r, t in intent_parts) / len(intent_parts)
         wtp = _scaled(price[i], TARGETS["price_click"])
@@ -73,6 +75,8 @@ def compute_score(data):
             + WEIGHTS["resonance"] * resonance
         )
         scores.append(100 * raw * multiplier)
+        if i == 1:
+            mid_parts = {"intent": intent, "wtp": wtp}
 
     low, mid, high = scores
     return {
@@ -81,4 +85,11 @@ def compute_score(data):
         "score_mid": round(mid, 1),
         "score_high": round(high, 1),
         "confidence": _confidence(high - low),
+        "component_scores": {
+            "intent": mid_parts["intent"],
+            "wtp": mid_parts["wtp"],
+            "market": market,
+            "resonance": resonance,
+        },
+        "competition_factor": competition,
     }
