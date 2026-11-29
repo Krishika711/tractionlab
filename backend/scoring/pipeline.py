@@ -1,4 +1,5 @@
 from scoring.finance import DEFAULT_MARGIN
+from scoring.indicator import pretest_indicator
 from scoring.result import build_result
 
 KNOWN_EVENTS = {
@@ -96,4 +97,6 @@ def analyze_app(app, events, extras=None):
         app.get("margin", DEFAULT_MARGIN),
     )
     result["data_quality"] = report
+    if result["is_insufficient_data"]:
+        result["pre_test_indicator"] = pretest_indicator(extras)
     return result
