@@ -1,7 +1,26 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppProduct, UserRole, DemandScoreResult } from '../types';
-import { SEED_APPS, SEED_SCORES } from '../api/seedData';
-import { api } from '../api/client';
+import { api, isDemoModeActive } from '../api/client';
+
+const EMPTY_APP: AppProduct = {
+  id: '',
+  owner_id: '',
+  name: 'No Active Application',
+  url: '',
+  summary: 'Create or select an application to begin empirical demand testing.',
+  target_user: '',
+  features: [],
+  price: 499,
+  reachable_audience: 5000,
+  margin: 0.60,
+  status: 'draft',
+  category: 'Productivity & SaaS',
+  ad_impressions: 0,
+  outreach_sent: 0,
+  outreach_replies: 0,
+  market_discussions: 0,
+  competitor_count: 0,
+};
 
 interface AppContextType {
   activeApp: AppProduct;
@@ -14,6 +33,7 @@ interface AppContextType {
   setIsDemoMode: (isDemo: boolean) => void;
   addNewApp: (app: AppProduct) => void;
   updateActiveApp: (updated: Partial<AppProduct>) => void;
+  refreshActiveScore: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -23,39 +43,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const saved = localStorage.getItem('tractionlab_apps');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       } catch (e) {
-        // fallback
+        // fallback to empty
       }
     }
-    return SEED_APPS;
+    return [];
   });
 
   const [activeAppId, setActiveAppIdState] = useState<string>(() => {
-    return localStorage.getItem('tractionlab_active_app_id') || SEED_APPS[0].id;
+    return localStorage.getItem('tractionlab_active_app_id') || '';
   });
 
   const [userRole, setUserRole] = useState<UserRole>('builder');
-  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoModeActive());
+  const [activeScore, setActiveScore] = useState<DemandScoreResult | null>(null);
 
-  // Sync with backend on mount
+  // Sync apps with backend on mount
   useEffect(() => {
     api.listApps()
       .then((backendApps: AppProduct[]) => {
         if (backendApps && Array.isArray(backendApps) && backendApps.length > 0) {
           setAllApps(backendApps);
-          if (!backendApps.some((a) => a.id === activeAppId)) {
+          localStorage.setItem('tractionlab_apps', JSON.stringify(backendApps));
+          if (!activeAppId || !backendApps.some((a) => a.id === activeAppId)) {
             setActiveAppIdState(backendApps[0].id);
+            localStorage.setItem('tractionlab_active_app_id', backendApps[0].id);
           }
         }
       })
       .catch((err: unknown) => {
-        console.warn('[AppContext] Falling back to local apps', err);
+        console.warn('[AppContext] Unable to load apps from backend:', err);
       });
   }, []);
 
-  const activeApp = allApps.find((a) => a.id === activeAppId) || allApps[0] || SEED_APPS[0];
-  const activeScore = SEED_SCORES[activeApp.id] || null;
+  const activeApp = allApps.find((a) => a.id === activeAppId) || allApps[0] || EMPTY_APP;
+
+  // Refresh active score from backend API whenever activeApp changes
+  const refreshActiveScore = async () => {
+    if (!activeApp.id) {
+      setActiveScore(null);
+      return;
+    }
+    try {
+      const res = await api.getPublicListing(activeApp.id);
+      if (res && res.score) {
+        setActiveScore(res.score);
+      }
+    } catch {
+      try {
+        const score = await api.computeScore(activeApp.id);
+        setActiveScore(score);
+      } catch {
+        setActiveScore(null);
+      }
+    }
+  };
+
+  useEffect(() => {
+    refreshActiveScore();
+  }, [activeApp.id]);
 
   const setActiveAppId = (id: string) => {
     setActiveAppIdState(id);
@@ -98,6 +146,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsDemoMode,
         addNewApp,
         updateActiveApp,
+        refreshActiveScore,
       }}
     >
       {children}

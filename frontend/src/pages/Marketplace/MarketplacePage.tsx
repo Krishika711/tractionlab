@@ -1,26 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { SEED_APPS, SEED_SCORES, SEED_BUYER_NEEDS, SEED_MATCHES } from '../../api/seedData';
-import { BuyerNeed, AppProduct } from '../../types';
+import { api } from '../../api/client';
+import { BuyerNeed, AppProduct, DemandScoreResult } from '../../types';
 import {
   Store,
   Search,
-  Filter,
   ShieldCheck,
-  PieChart,
-  DollarSign,
-  Users,
   Plus,
-  ArrowRight,
   ChevronRight,
   CheckCircle2,
-  AlertCircle,
-  X
+  X,
+  Loader2,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+interface AppWithScore extends AppProduct {
+  score?: DemandScoreResult | null;
+}
+
 export const MarketplacePage: React.FC = () => {
   const { allApps } = useApp();
+  const [appsWithScore, setAppsWithScore] = useState<AppWithScore[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -37,33 +38,62 @@ export const MarketplacePage: React.FC = () => {
 
   const categories = ['All', 'Productivity & Finance', 'Developer Tools', 'Crypto & Web3', 'AI & Automation'];
 
-  const filteredApps = allApps.filter((app) => {
-    const score = SEED_SCORES[app.id]?.score_mid || 0;
+  useEffect(() => {
+    setLoading(true);
+    api.listApps(undefined, true)
+      .then((apps: any[]) => {
+        if (apps && Array.isArray(apps)) {
+          setAppsWithScore(apps);
+        } else {
+          setAppsWithScore(allApps);
+        }
+      })
+      .catch((err) => {
+        console.warn('[Marketplace] Error loading apps with score:', err);
+        setAppsWithScore(allApps);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [allApps]);
+
+  const filteredApps = appsWithScore.filter((app) => {
+    const scoreVal = app.score?.score_mid || 0;
     const matchesSearch =
       app.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       app.summary.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === 'All' || app.category === selectedCategory;
-    const matchesScore = score >= minScoreFilter;
-    const matchesBudget = (SEED_SCORES[app.id]?.value_mid || 0) <= maxBudget;
+    const matchesScore = scoreVal >= minScoreFilter;
+    const matchesBudget = (app.score?.value_mid || 0) <= maxBudget;
 
     return matchesSearch && matchesCategory && matchesScore && matchesBudget;
   });
 
-  const handlePostNeed = (e: React.FormEvent) => {
+  const handlePostNeed = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!needText.trim()) return;
 
-    const newNeed: BuyerNeed = {
-      id: `need-${Date.now()}`,
-      buyer_id: 'buyer-current',
-      text: needText,
-      budget_min: needBudgetMin,
-      budget_max: needBudgetMax,
-      category: needCategory,
-      created_at: new Date().toISOString(),
-    };
+    try {
+      const created = await api.createBuyerNeed({
+        text: needText,
+        budget_min: needBudgetMin,
+        budget_max: needBudgetMax,
+        category: needCategory,
+      });
+      setSubmittedNeed(created);
+    } catch (err) {
+      console.warn('Need creation error:', err);
+      setSubmittedNeed({
+        id: `need-${Date.now()}`,
+        buyer_id: '',
+        text: needText,
+        budget_min: needBudgetMin,
+        budget_max: needBudgetMax,
+        category: needCategory,
+        created_at: new Date().toISOString(),
+      });
+    }
 
-    setSubmittedNeed(newNeed);
     setNeedDrawerOpen(false);
   };
 
@@ -174,78 +204,85 @@ export const MarketplacePage: React.FC = () => {
       </div>
 
       {/* Listing Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredApps.map((app) => {
-          const score = SEED_SCORES[app.id];
-          const isInsuff = score?.is_insufficient_data || (score?.inputs.visitors || 0) < 30;
+      {loading ? (
+        <div className="p-12 text-center rounded-[24px] border border-[#E8DFC8] bg-white flex items-center justify-center gap-2 font-mono text-xs text-[#7D756C]">
+          <Loader2 className="w-4 h-4 animate-spin text-[#C59341]" />
+          <span>Loading verified applications from marketplace...</span>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredApps.map((app) => {
+            const score = app.score;
+            const isInsuff = !score || score.is_insufficient_data || (score.inputs?.visitors || 0) < 30;
 
-          return (
-            <div
-              key={app.id}
-              className="p-7 rounded-[24px] border border-[#E8DFC8] bg-white hover:border-[#C59341] transition-all flex flex-col justify-between shadow-gallery-sm hover:shadow-gallery-elevated group"
-            >
-              <div>
-                {/* Badge row */}
-                <div className="flex items-center justify-between mb-3">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[#FAF5ED] text-[#8F6522] border border-[#C59341]/35 flex items-center gap-1 font-semibold">
-                    <ShieldCheck className="w-3 h-3 text-[#C59341]" />
-                    <span>DEMAND TESTED</span>
-                  </span>
-                  <span className="text-[11px] font-mono text-[#7D756C]">{app.category}</span>
+            return (
+              <div
+                key={app.id}
+                className="p-7 rounded-[24px] border border-[#E8DFC8] bg-white hover:border-[#C59341] transition-all flex flex-col justify-between shadow-gallery-sm hover:shadow-gallery-elevated group"
+              >
+                <div>
+                  {/* Badge row */}
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[#FAF5ED] text-[#8F6522] border border-[#C59341]/35 flex items-center gap-1 font-semibold">
+                      <ShieldCheck className="w-3 h-3 text-[#C59341]" />
+                      <span>DEMAND TESTED</span>
+                    </span>
+                    <span className="text-[11px] font-mono text-[#7D756C]">{app.category}</span>
+                  </div>
+
+                  <h3 className="text-2xl font-serif italic text-[#1C1A18] mb-1.5">{app.name}</h3>
+                  <p className="text-xs text-[#5C554B] line-clamp-2 leading-relaxed mb-4 font-light">
+                    {app.summary}
+                  </p>
+
+                  {/* Demand Score Display */}
+                  <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#E8DFC8] my-4 flex items-center justify-between shadow-inner">
+                    <div>
+                      <span className="text-[10px] font-mono text-[#7D756C] block uppercase tracking-wider">DEMAND SCORE</span>
+                      <span className="text-3xl font-serif italic text-[#1C1A18]">
+                        {isInsuff ? '--' : score?.score_mid || 0}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] font-mono text-[#7D756C] block uppercase tracking-wider">CONFIDENCE</span>
+                      <span className="text-xs font-semibold text-[#8F6522]">
+                        {isInsuff ? 'Insufficient Data' : score?.confidence || 'Medium'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Valuation Range */}
+                  <div className="space-y-1.5 text-xs font-mono mb-4">
+                    <div className="flex justify-between text-[#7D756C]">
+                      <span>Est. Valuation Range:</span>
+                      <span className="text-[#1C1A18] font-semibold">
+                        {isInsuff ? 'Pending Test' : `₹${score?.value_low.toLocaleString()} – ₹${score?.value_high.toLocaleString()}`}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[#7D756C] text-[11px]">
+                      <span>Visitors Tested:</span>
+                      <span>{score?.inputs?.visitors || 0} unique</span>
+                    </div>
+                  </div>
                 </div>
 
-                <h3 className="text-2xl font-serif italic text-[#1C1A18] mb-1.5">{app.name}</h3>
-                <p className="text-xs text-[#5C554B] line-clamp-2 leading-relaxed mb-4 font-light">
-                  {app.summary}
-                </p>
-
-                {/* Demand Score Display */}
-                <div className="p-4 rounded-xl bg-[#FAF7F2] border border-[#E8DFC8] my-4 flex items-center justify-between shadow-inner">
-                  <div>
-                    <span className="text-[10px] font-mono text-[#7D756C] block uppercase tracking-wider">DEMAND SCORE</span>
-                    <span className="text-3xl font-serif italic text-[#1C1A18]">
-                      {isInsuff ? '--' : score?.score_mid || 77}
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] font-mono text-[#7D756C] block uppercase tracking-wider">CONFIDENCE</span>
-                    <span className="text-xs font-semibold text-[#8F6522]">
-                      {isInsuff ? 'Insufficient Data' : score?.confidence || 'Medium'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Valuation Range */}
-                <div className="space-y-1.5 text-xs font-mono mb-4">
-                  <div className="flex justify-between text-[#7D756C]">
-                    <span>Est. Valuation Range:</span>
-                    <span className="text-[#1C1A18] font-semibold">
-                      {isInsuff ? 'Pending Test' : `₹${score?.value_low.toLocaleString()} – ₹${score?.value_high.toLocaleString()}`}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[#7D756C] text-[11px]">
-                    <span>Visitors Tested:</span>
-                    <span>{score?.inputs.visitors || 0} unique</span>
-                  </div>
+                {/* Action Buttons */}
+                <div className="pt-4 border-t border-[#E8DFC8] flex items-center gap-2">
+                  <Link
+                    to={`/apps/${app.id}/listing`}
+                    className="w-full py-2.5 rounded-full bg-[#FAF7F2] hover:bg-[#FAF5ED] text-xs font-semibold text-[#1C1A18] border border-[#E8DFC8] text-center transition-colors flex items-center justify-center gap-1.5 group-hover:border-[#C59341] group-hover:text-[#8F6522] shadow-sm"
+                  >
+                    <span>View Details & Evidence</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
+            );
+          })}
+        </div>
+      )}
 
-              {/* Action Buttons */}
-              <div className="pt-4 border-t border-[#E8DFC8] flex items-center gap-2">
-                <Link
-                  to={`/apps/${app.id}/listing`}
-                  className="w-full py-2.5 rounded-full bg-[#FAF7F2] hover:bg-[#FAF5ED] text-xs font-semibold text-[#1C1A18] border border-[#E8DFC8] text-center transition-colors flex items-center justify-center gap-1.5 group-hover:border-[#C59341] group-hover:text-[#8F6522] shadow-sm"
-                >
-                  <span>View Details & Evidence</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {filteredApps.length === 0 && (
+      {!loading && filteredApps.length === 0 && (
         <div className="p-12 text-center rounded-[24px] border border-[#E8DFC8] bg-white shadow-gallery-sm">
           <Store className="w-12 h-12 text-[#7D756C]/40 mx-auto mb-3" />
           <h3 className="text-base font-serif italic text-[#1C1A18]">No applications match your filter criteria</h3>

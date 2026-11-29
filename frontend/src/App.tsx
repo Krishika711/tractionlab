@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import { AppLayout } from './components/layout/AppLayout';
+import { DemoBanner } from './components/DemoBanner';
 
 // Pages
 import { HomePage } from './pages/Home/HomePage';
@@ -24,6 +25,7 @@ export const App: React.FC = () => {
   return (
     <AppProvider>
       <BrowserRouter>
+        <DemoBanner />
         <Routes>
           {/* Public Top-Level Experiences */}
           <Route path="/" element={<HomePage />} />

@@ -23,6 +23,11 @@ export interface AppProduct {
   status: AppStatus;
   category?: string;
   created_at?: string;
+  ad_impressions?: number;
+  outreach_sent?: number;
+  outreach_replies?: number;
+  market_discussions?: number;
+  competitor_count?: number;
 }
 
 export type VariantKind = 'landing' | 'ad';

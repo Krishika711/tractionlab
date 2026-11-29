@@ -19,9 +19,28 @@ import {
   SEED_MATCHES,
 } from './seedData';
 
-const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+const rawBase = import.meta.env.VITE_API_BASE_URL || '/api';
 const BASE_URL = rawBase.endsWith('/api') ? rawBase : `${rawBase.replace(/\/$/, '')}/api`;
 const DEMO_MODE = import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
+
+let _demoModeTriggered = false;
+const _demoListeners: Array<(active: boolean) => void> = [];
+
+export const isDemoModeActive = () => _demoModeTriggered;
+export const onDemoModeChange = (listener: (active: boolean) => void) => {
+  _demoListeners.push(listener);
+  return () => {
+    const idx = _demoListeners.indexOf(listener);
+    if (idx !== -1) _demoListeners.splice(idx, 1);
+  };
+};
+
+function markDemoModeActive() {
+  if (!_demoModeTriggered) {
+    _demoModeTriggered = true;
+    _demoListeners.forEach((fn) => fn(true));
+  }
+}
 
 class ApiClient {
   private async request<T>(
@@ -29,11 +48,6 @@ class ApiClient {
     options: RequestInit = {},
     fallbackData?: T
   ): Promise<T> {
-    if (DEMO_MODE && fallbackData !== undefined) {
-      // In demo mode or offline, use verified isolated fallback
-      return fallbackData;
-    }
-
     try {
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
@@ -50,8 +64,10 @@ class ApiClient {
 
       return await response.json();
     } catch (err) {
-      if (fallbackData !== undefined) {
-        console.warn(`[TractionLab API] Endpoint ${endpoint} failed, utilizing isolated mock adapter.`, err);
+      // ONLY use offline fallback when DEMO_MODE is explicitly enabled AND fetch fails
+      if (DEMO_MODE && fallbackData !== undefined) {
+        console.warn(`[TractionLab Demo Adapter] Fallback active for ${endpoint}:`, err);
+        markDemoModeActive();
         return fallbackData;
       }
       throw err;
@@ -91,7 +107,7 @@ class ApiClient {
   async createApp(payload: Partial<AppProduct>): Promise<AppProduct> {
     const fallback: AppProduct = {
       id: `app-${Date.now()}`,
-      owner_id: 'user-builder-1',
+      owner_id: payload.owner_id || '',
       name: payload.name || 'Untitled App',
       url: payload.url || '',
       summary: payload.summary || '',
@@ -114,7 +130,7 @@ class ApiClient {
   // POST /apps/intake
   async extractIntake(url?: string, description?: string): Promise<Partial<AppProduct>> {
     const fallback: Partial<AppProduct> = {
-      name: 'Custom Vibe App',
+      name: 'Custom Product Concept',
       category: 'Productivity & SaaS',
       summary: description || 'Autonomous workflow assistant',
       target_user: 'Indie software engineers, creators, and remote tech founders',
@@ -137,9 +153,9 @@ class ApiClient {
   // POST /apps/{id}/intake (F1)
   async runIntake(appId: string, payload: { url?: string; description?: string }): Promise<Partial<AppProduct>> {
     const fallback: Partial<AppProduct> = {
-      name: 'DocuFlow AI',
+      name: 'Custom Product Concept',
       category: 'Productivity & Finance',
-      summary: 'Autonomous document extraction and invoice reconciliation API for SMB finance teams.',
+      summary: payload.description || 'Autonomous document extraction and invoice reconciliation API for SMB finance teams.',
       target_user: 'B2B finance managers, accounting firms, and freelance bookkeepers',
       features: [
         'Multi-format PDF & invoice OCR extraction',
@@ -188,20 +204,37 @@ class ApiClient {
     }, fallback);
   }
 
+  // GET /l/{app_id}
+  async getLandingData(appId: string): Promise<{
+    app: AppProduct;
+    landing: LandingContent;
+    variant_id: string;
+  }> {
+    const fallbackApp = SEED_APPS.find((a) => a.id === appId) || SEED_APPS[0];
+    const fallbackLanding = SEED_LANDING_CONTENT[appId] || SEED_LANDING_CONTENT['app-strong-demand'];
+    return this.request(`/l/${appId}`, {
+      method: 'GET',
+    }, {
+      app: fallbackApp,
+      landing: fallbackLanding,
+      variant_id: `var-${appId}-demo`,
+    });
+  }
+
   // POST /l/{app_id}/signup
-  async signupWaitlist(appId: string, email: string): Promise<{ success: boolean }> {
+  async signupWaitlist(appId: string, email: string): Promise<{ success: boolean; message?: string }> {
     return this.request(`/l/${appId}/signup`, {
       method: 'POST',
       body: JSON.stringify({ email }),
-    }, { success: true });
+    }, { success: true, message: "Added to waitlist (demo mode)" });
   }
 
   // POST /l/{app_id}/price-click
-  async recordPriceClick(appId: string, visitorId?: string): Promise<{ success: boolean }> {
+  async recordPriceClick(appId: string, visitorId?: string): Promise<{ success: boolean; message?: string }> {
     return this.request(`/l/${appId}/price-click`, {
       method: 'POST',
       body: JSON.stringify({ visitor_id: visitorId || 'anon-visitor' }),
-    }, { success: true });
+    }, { success: true, message: "Price click recorded (demo mode)" });
   }
 
   // POST /events
@@ -236,11 +269,19 @@ class ApiClient {
     }, { app, score });
   }
 
+  // GET /needs
+  async listNeeds(buyerId?: string): Promise<BuyerNeed[]> {
+    const qs = buyerId ? `?buyer_id=${encodeURIComponent(buyerId)}` : '';
+    return this.request(`/needs${qs}`, {
+      method: 'GET',
+    }, SEED_BUYER_NEEDS);
+  }
+
   // POST /needs (F9)
   async createBuyerNeed(payload: Partial<BuyerNeed>): Promise<BuyerNeed> {
     const fallback: BuyerNeed = {
       id: `need-${Date.now()}`,
-      buyer_id: payload.buyer_id || 'buyer-1',
+      buyer_id: payload.buyer_id || '',
       text: payload.text || '',
       budget_min: payload.budget_min || 100000,
       budget_max: payload.budget_max || 500000,
@@ -266,6 +307,13 @@ class ApiClient {
     return this.request(`/apps/${appId}/matches`, {
       method: 'GET',
     }, SEED_MATCHES.filter((m) => m.app_id === appId));
+  }
+
+  // GET /config
+  async getConfig(): Promise<any> {
+    return this.request('/config', {
+      method: 'GET',
+    });
   }
 }
 

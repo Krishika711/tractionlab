@@ -1,23 +1,14 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { SEED_SCORES } from '../../api/seedData';
 import {
   Boxes,
   Plus,
-  CheckCircle2,
-  ChevronRight,
   ExternalLink,
   Cpu,
   Key,
   Globe2,
   ShieldCheck,
-  Code2,
-  Terminal,
-  Activity,
   Layers,
-  Sparkles,
-  ArrowRight,
-  TrendingUp,
   FileCheck,
   Copy,
   Check
@@ -25,7 +16,7 @@ import {
 import { Link } from 'react-router-dom';
 
 export const MyAppsPage: React.FC = () => {
-  const { allApps, activeApp, setActiveAppId } = useApp();
+  const { allApps, activeApp, setActiveAppId, activeScore } = useApp();
   const [activeTab, setActiveTab] = useState<'details' | 'api' | 'deployments' | 'audit'>('details');
   const [copiedKey, setCopiedKey] = useState(false);
 
@@ -34,7 +25,19 @@ export const MyAppsPage: React.FC = () => {
     setTimeout(() => setCopiedKey(false), 2000);
   };
 
-  const selectedScore = SEED_SCORES[activeApp.id];
+  const selectedScore = activeScore;
+  const isInsuff = !selectedScore || selectedScore.is_insufficient_data || (selectedScore.inputs?.visitors || 0) < 30;
+
+  // Format audience size nicely (e.g. 5000 -> 5K+)
+  const audienceDisplay = activeApp.reachable_audience
+    ? activeApp.reachable_audience >= 1000
+      ? `${Math.round(activeApp.reachable_audience / 1000)}K+`
+      : `${activeApp.reachable_audience}`
+    : '5K+';
+
+  const slug = (activeApp.name || 'app').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const apiKey = `tl_live_${activeApp.id.replace(/-/g, '').slice(0, 24)}_${slug}`;
+  const cdnDomain = activeApp.url ? activeApp.url.replace(/^https?:\/\//, '') : `${slug}.tractionlab.app`;
 
   return (
     <div className="space-y-8">
@@ -62,33 +65,32 @@ export const MyAppsPage: React.FC = () => {
         </Link>
       </div>
 
-      {/* Featured Active Application Spotlight: DOCUFLOW AI (VERY BOLD) */}
+      {/* Featured Active Application Spotlight (Dynamically bound to activeApp) */}
       <div className="p-7 sm:p-9 rounded-[32px] glass-window-apple border-2 border-[#C59341] shadow-[0_25px_60px_-15px_rgba(197,147,65,0.2)] relative overflow-hidden">
         {/* Glow corner accent */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-radial from-[#FCE8BD]/50 via-transparent to-transparent pointer-events-none" />
 
         <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
           <div className="flex items-start sm:items-center gap-5">
-            {/* Very Bold App Icon */}
+            {/* App Icon */}
             <div className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#1C1A18] to-[#34302C] border-2 border-[#C59341] flex items-center justify-center shadow-xl shrink-0 p-3">
               <Cpu className="w-10 h-10 text-[#D4A359]" />
             </div>
 
             <div>
               <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
-                {/* PROPERLY VISIBLE & BOLD DOCUFLOW AI TITLE */}
                 <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-[#1C1A18] tracking-tight">
-                  DocuFlow AI
+                  {activeApp.name}
                 </h2>
                 <span className="px-3 py-1 rounded-full badge-olive text-[11px] font-mono font-bold tracking-wider">
-                  ACTIVE PRODUCTION
+                  {activeApp.status?.toUpperCase() || 'DRAFT'}
                 </span>
                 <span className="px-3 py-1 rounded-full bg-[#1C1A18] text-[#FAF7F2] text-[11px] font-mono font-bold">
-                  B2B AI CONTRACT ENGINE
+                  {activeApp.category?.toUpperCase() || 'SAAS APPLICATION'}
                 </span>
               </div>
               <p className="text-sm text-[#4A453F] max-w-2xl font-normal leading-relaxed">
-                Autonomous workflow intelligence that analyzes, redlines, and extracts metadata from enterprise legal contracts.
+                {activeApp.summary || 'Empirical demand testing active. Telemetry running.'}
               </p>
             </div>
           </div>
@@ -96,7 +98,7 @@ export const MyAppsPage: React.FC = () => {
           {/* Quick Action Badges */}
           <div className="flex flex-wrap items-center gap-3">
             <Link
-              to="/public/docuflow"
+              to={`/l/${activeApp.id}`}
               target="_blank"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#E8DFC8] text-xs font-bold text-[#1C1A18] hover:border-[#C59341] transition-colors shadow-sm"
             >
@@ -113,14 +115,14 @@ export const MyAppsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Bold Key Metrics Strip for DocuFlow AI */}
+        {/* Dynamic Key Metrics Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-8 pt-6 border-t border-[#E8DFC8]">
           <div className="p-3.5 rounded-2xl bg-white/80 border border-[#E8DFC8]">
             <div className="text-[10px] font-mono uppercase tracking-wider text-[#7D756C] font-semibold">
               Monthly Pricing
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold text-[#1C1A18] font-display mt-0.5">
-              ₹899 <span className="text-xs font-normal text-[#7D756C]">/mo</span>
+              ₹{activeApp.price || 499} <span className="text-xs font-normal text-[#7D756C]">/mo</span>
             </div>
           </div>
 
@@ -129,7 +131,8 @@ export const MyAppsPage: React.FC = () => {
               Verified Demand Score
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold text-[#526647] font-display mt-0.5">
-              74 <span className="text-xs font-bold text-[#526647]">/ 100</span>
+              {isInsuff ? '--' : selectedScore?.score_mid}{' '}
+              <span className="text-xs font-bold text-[#526647]">/ 100</span>
             </div>
           </div>
 
@@ -138,22 +141,23 @@ export const MyAppsPage: React.FC = () => {
               Total Reachable Market
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold text-[#1C1A18] font-display mt-0.5">
-              142K+ <span className="text-xs font-normal text-[#7D756C]">Founders</span>
+              {audienceDisplay} <span className="text-xs font-normal text-[#7D756C]">Audience</span>
             </div>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white/80 border border-[#E8DFC8]">
             <div className="text-[10px] font-mono uppercase tracking-wider text-[#7D756C] font-semibold">
-              Flippa Valuation Multiple
+              Valuation Multiple
             </div>
             <div className="text-2xl sm:text-3xl font-extrabold text-[#C59341] font-display mt-0.5">
-              8.4x <span className="text-xs font-bold text-[#8F6522]">ARR</span>
+              {selectedScore?.inputs?.multiple_high || 5.46}x{' '}
+              <span className="text-xs font-bold text-[#8F6522]">ARR</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Dedicated In-Page Tabs (Not an overview clone!) */}
+      {/* Dedicated In-Page Tabs */}
       <div className="p-6 sm:p-8 rounded-3xl glass-window-apple border border-[#E8DFC8] shadow-gallery-card">
         {/* Navigation Tabs */}
         <div className="flex flex-wrap items-center gap-2 border-b border-[#E8DFC8] pb-4 mb-6">
@@ -188,10 +192,10 @@ export const MyAppsPage: React.FC = () => {
                     Application Name
                   </div>
                   <div className="text-xl font-bold font-display text-[#1C1A18]">
-                    DocuFlow AI Enterprise Suite
+                    {activeApp.name}
                   </div>
                   <div className="text-xs text-[#5C554B] mt-1">
-                    Canonical slug: <code className="font-mono text-[#526647] font-bold">docuflow-ai-v2</code>
+                    Canonical slug: <code className="font-mono text-[#526647] font-bold">{slug}</code>
                   </div>
                 </div>
 
@@ -200,7 +204,7 @@ export const MyAppsPage: React.FC = () => {
                     Core Problem & Solution
                   </div>
                   <p className="text-xs text-[#4A453F] leading-relaxed">
-                    Legal contract review takes days and costs thousands in attorney fees. DocuFlow AI performs instant clause extraction, risk weighting, and redline suggestions with citations.
+                    {activeApp.summary || 'Autonomous product testing and conversion validation.'}
                   </p>
                 </div>
               </div>
@@ -211,7 +215,7 @@ export const MyAppsPage: React.FC = () => {
                     Ethical Intent Pricing
                   </div>
                   <div className="text-lg font-bold text-[#1C1A18]">
-                    ₹899 / month (Tier 1 Pro Founder)
+                    ₹{activeApp.price || 499} / month (Tier 1 Launch)
                   </div>
                   <div className="text-xs text-[#526647] mt-1 font-semibold">
                     ✓ Pre-launch disclaimer active (zero payment collected)
@@ -223,7 +227,7 @@ export const MyAppsPage: React.FC = () => {
                     Target Persona Demographics
                   </div>
                   <div className="text-xs text-[#4A453F] leading-relaxed">
-                    SaaS Founders, Legal Ops Managers, Early-Stage VCs, and Contract Administrators across North America and Asia-Pacific.
+                    {activeApp.target_user || 'Indie builders, creators, and early-stage prospective buyers.'}
                   </div>
                 </div>
               </div>
@@ -246,7 +250,7 @@ export const MyAppsPage: React.FC = () => {
                 </button>
               </div>
               <div className="text-[#ECE9E2] break-all select-all py-1">
-                tl_live_948f98c76da34bb76019a2e6e1f0e4b8_docuflow
+                {apiKey}
               </div>
             </div>
 
@@ -274,11 +278,11 @@ export const MyAppsPage: React.FC = () => {
             <div className="p-5 rounded-2xl bg-white border border-[#E8DFC8] flex items-center justify-between">
               <div>
                 <div className="text-xs font-mono font-bold text-[#526647]">EDGE CDN • GLOBAL ANYCAST</div>
-                <div className="text-base font-bold text-[#1C1A18] mt-0.5">docuflow.tractionlab.app</div>
+                <div className="text-base font-bold text-[#1C1A18] mt-0.5">{cdnDomain}</div>
                 <div className="text-xs text-[#7D756C] mt-0.5">SSL Active • TLS 1.3 • Latency 14ms</div>
               </div>
               <Link
-                to="/public/docuflow"
+                to={`/l/${activeApp.id}`}
                 target="_blank"
                 className="px-4 py-2 rounded-xl btn-gold text-xs font-bold"
               >
@@ -296,10 +300,10 @@ export const MyAppsPage: React.FC = () => {
                 Wilson Score Confidence Bound Proof
               </div>
               <div className="p-4 rounded-xl bg-[#FAF7F2] font-mono text-xs text-[#1C1A18] leading-relaxed">
-                <div>Sample Size (n): 200 visitors</div>
-                <div>Successes (k): 24 waitlist conversions (p = 0.120)</div>
-                <div>Wilson Lower Bound (95% CI): 0.0818 (8.18%)</div>
-                <div>Wilson Upper Bound (95% CI): 0.1732 (17.32%)</div>
+                <div>Sample Size (n): {selectedScore?.inputs?.visitors || 0} visitors</div>
+                <div>Successes (k): {selectedScore?.inputs?.signups || 0} waitlist conversions</div>
+                <div>Wilson Score Band: {selectedScore ? `${selectedScore.score_low} – ${selectedScore.score_high}` : 'Pending 30+ visitors'}</div>
+                <div>Recommendation: {selectedScore?.recommendation || 'Pending test'}</div>
                 <div className="text-[#526647] font-bold mt-2">
                   ✓ Certified statistically defensible under TractionLab Protocol v2
                 </div>
@@ -338,7 +342,7 @@ export const MyAppsPage: React.FC = () => {
               </p>
               <div className="flex items-center justify-between text-xs font-mono font-bold pt-4 mt-4 border-t border-[#E8DFC8]">
                 <span className="text-[#526647]">₹{app.price}/mo</span>
-                <span className="text-[#C59341]">{app.name === activeApp.id ? 'Active' : 'Click to Switch'}</span>
+                <span className="text-[#C59341]">{app.id === activeApp.id ? 'Active' : 'Click to Switch'}</span>
               </div>
             </div>
           ))}
