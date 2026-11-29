@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { AppProduct, UserRole, DemandScoreResult } from '../types';
+import { AppProduct, UserRole, DemandScoreResult, User } from '../types';
 import { api, isDemoModeActive } from '../api/client';
 
 const EMPTY_APP: AppProduct = {
@@ -26,6 +26,7 @@ interface AppContextType {
   activeApp: AppProduct;
   allApps: AppProduct[];
   userRole: UserRole;
+  currentUser: User;
   isDemoMode: boolean;
   activeScore: DemandScoreResult | null;
   setActiveAppId: (id: string) => void;
@@ -34,6 +35,7 @@ interface AppContextType {
   addNewApp: (app: AppProduct) => void;
   updateActiveApp: (updated: Partial<AppProduct>) => void;
   refreshActiveScore: () => Promise<void>;
+  reloadApps: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -57,25 +59,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [userRole, setUserRole] = useState<UserRole>('builder');
+  const [currentUser, setCurrentUser] = useState<User>({
+    id: 'user-builder-1',
+    role: 'builder',
+    name: 'Lead Product Builder',
+    email: 'builder@tractionlab.io',
+  });
   const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoModeActive());
   const [activeScore, setActiveScore] = useState<DemandScoreResult | null>(null);
 
-  // Sync apps with backend on mount
+  // Sync user profile when role changes
   useEffect(() => {
-    api.listApps()
-      .then((backendApps: AppProduct[]) => {
-        if (backendApps && Array.isArray(backendApps) && backendApps.length > 0) {
-          setAllApps(backendApps);
-          localStorage.setItem('tractionlab_apps', JSON.stringify(backendApps));
-          if (!activeAppId || !backendApps.some((a) => a.id === activeAppId)) {
-            setActiveAppIdState(backendApps[0].id);
-            localStorage.setItem('tractionlab_active_app_id', backendApps[0].id);
-          }
-        }
+    api.getCurrentUser(userRole)
+      .then((u) => {
+        if (u) setCurrentUser(u);
       })
-      .catch((err: unknown) => {
-        console.warn('[AppContext] Unable to load apps from backend:', err);
-      });
+      .catch((err) => console.warn('Could not load current user:', err));
+  }, [userRole]);
+
+  // Sync apps with backend
+  const reloadApps = async () => {
+    try {
+      const backendApps = await api.listApps();
+      if (backendApps && Array.isArray(backendApps) && backendApps.length > 0) {
+        setAllApps(backendApps);
+        localStorage.setItem('tractionlab_apps', JSON.stringify(backendApps));
+        if (!activeAppId || !backendApps.some((a) => a.id === activeAppId)) {
+          setActiveAppIdState(backendApps[0].id);
+          localStorage.setItem('tractionlab_active_app_id', backendApps[0].id);
+        }
+      }
+    } catch (err) {
+      console.warn('[AppContext] Unable to load apps from backend:', err);
+    }
+  };
+
+  useEffect(() => {
+    reloadApps();
   }, []);
 
   const activeApp = allApps.find((a) => a.id === activeAppId) || allApps[0] || EMPTY_APP;
@@ -139,6 +159,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activeApp,
         allApps,
         userRole,
+        currentUser,
         isDemoMode,
         activeScore,
         setActiveAppId,
@@ -147,6 +168,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addNewApp,
         updateActiveApp,
         refreshActiveScore,
+        reloadApps,
       }}
     >
       {children}

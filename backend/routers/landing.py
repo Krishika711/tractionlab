@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from db import get_conn
 from routers.apps import get_app_or_404, serialize_app
-from services.tracking import log_event, resolve_and_set_visitor
+from services.tracking import get_client_country, log_event, resolve_and_set_visitor
 
 router = APIRouter(tags=["landing"])
 
@@ -77,11 +77,13 @@ def get_landing_data(app_id: str, request: Request, response: Response):
         conn.close()
 
     visitor_id = resolve_and_set_visitor(request, response)
+    country = get_client_country(request)
     log_event(
         app_id=str(app_id),
         event_type="view",
         visitor_id=visitor_id,
         variant_id=variant_id,
+        country=country,
     )
 
     return {
@@ -130,7 +132,8 @@ def post_signup(app_id: str, body: SignupRequest, request: Request, response: Re
     finally:
         conn.close()
 
-    log_event(app_id=str(app_id), event_type="signup", visitor_id=visitor_id)
+    country = get_client_country(request)
+    log_event(app_id=str(app_id), event_type="signup", visitor_id=visitor_id, country=country)
 
     return {
         "success": True,
@@ -148,7 +151,8 @@ def post_price_click(app_id: str, body: PriceClickRequest, request: Request, res
         conn.close()
 
     visitor_id = resolve_and_set_visitor(request, response, body.visitor_id)
-    log_event(app_id=str(app_id), event_type="price_click", visitor_id=visitor_id)
+    country = get_client_country(request)
+    log_event(app_id=str(app_id), event_type="price_click", visitor_id=visitor_id, country=country)
 
     return {
         "success": True,

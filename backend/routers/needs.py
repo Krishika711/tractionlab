@@ -33,6 +33,13 @@ class NeedCreate(BaseModel):
     category: Optional[str] = Field(default="General", max_length=100)
 
 
+class NeedPatch(BaseModel):
+    text: Optional[str] = Field(default=None, max_length=2000)
+    budget_min: Optional[float] = None
+    budget_max: Optional[float] = None
+    category: Optional[str] = Field(default=None, max_length=100)
+
+
 @router.post("/needs", status_code=status.HTTP_201_CREATED)
 def create_need(body: NeedCreate):
     conn = get_conn()
@@ -142,5 +149,61 @@ def get_need_matches(need_id: str):
             })
 
         return results
+    finally:
+        conn.close()
+
+
+@router.patch("/needs/{need_id}")
+def patch_need(need_id: str, body: NeedPatch):
+    conn = get_conn()
+    try:
+        existing = conn.execute("SELECT * FROM buyers_needs WHERE id = ?", (str(need_id),)).fetchone()
+        if not existing:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Need with id '{need_id}' not found",
+            )
+
+        fields = []
+        values = []
+        if body.text is not None:
+            fields.append("text = ?")
+            values.append(body.text)
+        if body.budget_min is not None:
+            fields.append("budget_min = ?")
+            values.append(body.budget_min)
+        if body.budget_max is not None:
+            fields.append("budget_max = ?")
+            values.append(body.budget_max)
+        if body.category is not None:
+            fields.append("category = ?")
+            values.append(body.category)
+
+        if fields:
+            values.append(str(need_id))
+            sql = f"UPDATE buyers_needs SET {', '.join(fields)} WHERE id = ?"
+            conn.execute(sql, tuple(values))
+            conn.commit()
+
+        row = conn.execute("SELECT * FROM buyers_needs WHERE id = ?", (str(need_id),)).fetchone()
+        return serialize_need(row)
+    finally:
+        conn.close()
+
+
+@router.delete("/needs/{need_id}", status_code=status.HTTP_200_OK)
+def delete_need(need_id: str):
+    conn = get_conn()
+    try:
+        existing = conn.execute("SELECT id FROM buyers_needs WHERE id = ?", (str(need_id),)).fetchone()
+        if not existing:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Need with id '{need_id}' not found",
+            )
+        conn.execute("DELETE FROM buyers_needs WHERE id = ?", (str(need_id),))
+        conn.execute("DELETE FROM matches WHERE need_id = ?", (str(need_id),))
+        conn.commit()
+        return {"success": True, "id": str(need_id)}
     finally:
         conn.close()

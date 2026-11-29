@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 
 from db import get_conn, is_postgres
 from config import get_all_config
-from routers import apps, events, landing, needs, scoring
+from routers import apps, events, landing, needs, scoring, buyer
 
 # --- Structured Logging Setup ---
 class JSONLogFormatter(logging.Formatter):
@@ -166,6 +166,7 @@ api_router.include_router(landing.router)
 api_router.include_router(events.router)
 api_router.include_router(scoring.router)
 api_router.include_router(needs.router)
+api_router.include_router(buyer.router)
 
 
 @api_router.get("/config")

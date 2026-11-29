@@ -123,10 +123,32 @@ def _ensure_columns_sqlite(conn: sqlite3.Connection) -> None:
     add_col_if_missing("matches", "similarity", "REAL")
     add_col_if_missing("matches", "budget_fit", "REAL")
     add_col_if_missing("buyers_needs", "created_at", "TEXT")
+    add_col_if_missing("events", "country", "TEXT")
 
     try:
         conn.execute("UPDATE apps SET created_at = datetime('now') WHERE created_at IS NULL")
         conn.execute("UPDATE buyers_needs SET created_at = datetime('now') WHERE created_at IS NULL")
+    except Exception:
+        pass
+
+    try:
+        cursor = conn.execute("SELECT sql FROM sqlite_master WHERE name='events'")
+        row = cursor.fetchone()
+        if row and row[0] and "'inquiry'" not in row[0]:
+            conn.execute("ALTER TABLE events RENAME TO _events_old")
+            conn.execute("""
+            CREATE TABLE events (
+                id TEXT PRIMARY KEY,
+                app_id TEXT NOT NULL,
+                variant_id TEXT,
+                visitor_id TEXT,
+                type TEXT NOT NULL CHECK(type IN ('view', 'signup', 'ad_click', 'price_click', 'reply', 'inquiry')),
+                country TEXT,
+                created_at TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """)
+            conn.execute("INSERT OR IGNORE INTO events (id, app_id, variant_id, visitor_id, type, created_at) SELECT id, app_id, variant_id, visitor_id, type, created_at FROM _events_old")
+            conn.execute("DROP TABLE _events_old")
     except Exception:
         pass
 

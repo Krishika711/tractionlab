@@ -13,10 +13,15 @@ import {
   Database,
   BarChart3,
   HelpCircle,
+  User,
 } from 'lucide-react';
 
-export const SettingsPage: React.FC = () => {
-  const { isDemoMode, setIsDemoMode, activeApp, updateActiveApp, refreshActiveScore } = useApp();
+interface SettingsPageProps {
+  perspective?: 'builder' | 'buyer';
+}
+
+export const SettingsPage: React.FC<SettingsPageProps> = ({ perspective = 'builder' }) => {
+  const { isDemoMode, setIsDemoMode, activeApp, updateActiveApp, refreshActiveScore, currentUser } = useApp();
   const [apiBaseUrl, setApiBaseUrl] = useState(
     import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
   );
@@ -99,7 +104,41 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Manual Scoring Inputs for Active App */}
+      {/* User Account Profile Card */}
+      <div className="p-7 rounded-[28px] border border-[#E8DFC8] bg-white shadow-gallery-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase bg-[#F3EFE6] text-[#6E6557] border border-[#E8DFC8] mb-1 font-semibold">
+              <User className="w-3 h-3 text-[#526647]" />
+              <span>CURRENT ACCOUNT & PERSPECTIVE</span>
+            </div>
+            <h2 className="text-xl font-serif italic text-[#1C1A18]">
+              {perspective === 'buyer' ? 'Buyer Account Profile' : 'Builder Account Profile'}
+            </h2>
+            <p className="text-xs text-[#5C554B] mt-0.5 font-light">
+              Identity information retrieved directly from the verified database session.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs font-mono">
+          <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFC8]">
+            <span className="text-[10px] uppercase text-[#7D756C] block">Name</span>
+            <span className="font-bold text-[#1C1A18] text-sm mt-0.5 block">{currentUser.name}</span>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFC8]">
+            <span className="text-[10px] uppercase text-[#7D756C] block">Email</span>
+            <span className="font-bold text-[#1C1A18] text-sm mt-0.5 block truncate">{currentUser.email}</span>
+          </div>
+          <div className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E8DFC8]">
+            <span className="text-[10px] uppercase text-[#7D756C] block">Active Role</span>
+            <span className="font-bold text-[#8F6522] uppercase text-sm mt-0.5 block">{perspective}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Manual Scoring Inputs for Active App (Builder perspective only) */}
+      {perspective === 'builder' && (
       <form onSubmit={handleSaveManualInputs} className="p-7 rounded-[28px] border border-[#E8DFC8] bg-white shadow-gallery-sm space-y-6">
         <div className="flex items-center justify-between">
           <div>
@@ -215,6 +254,7 @@ export const SettingsPage: React.FC = () => {
           <span>Save Manual Scoring Inputs & Re-Score</span>
         </button>
       </form>
+      )}
 
       {/* Assumptions Panel (exposing GET /api/config) */}
       <div className="p-7 rounded-[28px] border border-[#E8DFC8] bg-white shadow-gallery-sm space-y-6">

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../api/client';
+import { MarketIntelligenceView } from '../../components/market/MarketIntelligenceView';
 import {
   Sparkles,
   Layout,
@@ -30,14 +32,32 @@ import {
   ShieldCheck,
   TrendingUp,
   Download,
+  Globe2,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import docuflowDemoVideo from '../../assets/docuflow-demo-video.mp4';
 import docuflowStudioShoot from '../../assets/docuflow-studio-shoot.jpg';
 import aiStudioHandshakeBg from '../../assets/ai-studio-handshake-bg.jpg';
 
 export const MarketingStudioPage: React.FC = () => {
   const { activeApp } = useApp();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialMainTab = searchParams.get('tab') === 'market' ? 'market' : 'create';
+  const [mainTab, setMainTab] = useState<'create' | 'market'>(initialMainTab);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'market' && mainTab !== 'market') {
+      setMainTab('market');
+    } else if (!tabParam && mainTab === 'market') {
+      setMainTab('create');
+    }
+  }, [searchParams]);
+
+  const handleSelectMainTab = (t: 'create' | 'market') => {
+    setMainTab(t);
+    setSearchParams(t === 'market' ? { tab: 'market' } : {});
+  };
+
   const [activeTab, setActiveTab] = useState<'landing' | 'ads' | 'community' | 'personas' | 'creative'>('creative');
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -279,15 +299,45 @@ export const MarketingStudioPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs Bar */}
-      <div className="flex items-center gap-2 border-b border-[#E8DFC8] pb-2 overflow-x-auto">
-        {[
-          { id: 'creative', label: 'Imaginary Feed & Playable Video', icon: Video, badge: 'HOT' },
-          { id: 'landing', label: 'Landing Page Spec', icon: Layout },
-          { id: 'ads', label: 'Ad Copy Variants (3)', icon: Megaphone },
-          { id: 'community', label: 'Community Posts', icon: Share2 },
-          { id: 'personas', label: 'Synthetic Persona Testing', icon: Users2 },
-        ].map((tab) => {
+      {/* Primary Studio Tabs: Create vs Market */}
+      <div className="flex items-center gap-2 border-b-2 border-[#E8DFC8] pb-1">
+        <button
+          onClick={() => handleSelectMainTab('create')}
+          className={`flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-mono font-bold transition-all ${
+            mainTab === 'create'
+              ? 'bg-[#1C1A18] text-[#FAF7F2] shadow-sm'
+              : 'text-[#7D756C] hover:text-[#1C1A18] bg-[#FAF7F2]'
+          }`}
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Create & Campaign Assets</span>
+        </button>
+        <button
+          onClick={() => handleSelectMainTab('market')}
+          className={`flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-mono font-bold transition-all ${
+            mainTab === 'market'
+              ? 'bg-[#1C1A18] text-[#FAF7F2] shadow-sm'
+              : 'text-[#7D756C] hover:text-[#1C1A18] bg-[#FAF7F2]'
+          }`}
+        >
+          <Globe2 className="w-3.5 h-3.5" />
+          <span>Market Intelligence</span>
+        </button>
+      </div>
+
+      {mainTab === 'market' ? (
+        <MarketIntelligenceView appId={activeApp.id} appName={activeApp.name} />
+      ) : (
+        <>
+          {/* Sub-Tabs Bar for Create */}
+          <div className="flex items-center gap-2 border-b border-[#E8DFC8] pb-2 overflow-x-auto">
+            {[
+              { id: 'creative', label: 'Campaign Media & Playable Video', icon: Video, badge: 'HOT' },
+              { id: 'landing', label: 'Landing Page Spec', icon: Layout },
+              { id: 'ads', label: 'Ad Copy Variants (3)', icon: Megaphone },
+              { id: 'community', label: 'Community Posts', icon: Share2 },
+              { id: 'personas', label: 'Simulated Persona Testing', icon: Users2, badge: 'SIMULATED' },
+            ].map((tab) => {
           const active = activeTab === tab.id;
           return (
             <button
@@ -1049,6 +1099,8 @@ export const MarketingStudioPage: React.FC = () => {
             ))}
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );
