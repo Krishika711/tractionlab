@@ -111,6 +111,29 @@ class ApiClient {
     }, fallback);
   }
 
+  // POST /apps/intake
+  async extractIntake(url?: string, description?: string): Promise<Partial<AppProduct>> {
+    const fallback: Partial<AppProduct> = {
+      name: 'Custom Vibe App',
+      category: 'Productivity & SaaS',
+      summary: description || 'Autonomous workflow assistant',
+      target_user: 'Indie software engineers, creators, and remote tech founders',
+      features: [
+        'Intelligent automated workflow engine',
+        'Real-time webhook and API integration',
+        'Deterministic privacy with local execution',
+      ],
+      price: 499,
+      reachable_audience: 5000,
+      margin: 0.60,
+    };
+
+    return this.request('/apps/intake', {
+      method: 'POST',
+      body: JSON.stringify({ url, description }),
+    }, fallback);
+  }
+
   // POST /apps/{id}/intake (F1)
   async runIntake(appId: string, payload: { url?: string; description?: string }): Promise<Partial<AppProduct>> {
     const fallback: Partial<AppProduct> = {
