@@ -149,6 +149,13 @@ activemq-data/
 # SageMath parsed files
 *.sage.py
 
+# Custom TractionLab
+node_modules/
+dist/
+*.db
+*.sqlite
+.DS_Store
+
 # Environments
 .env
 .envrc
