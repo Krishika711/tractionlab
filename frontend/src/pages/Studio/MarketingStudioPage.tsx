@@ -6,6 +6,7 @@ import {
   SEED_COMMUNITY_POSTS,
   SEED_PERSONAS,
 } from '../../api/seedData';
+import { api } from '../../api/client';
 import {
   Sparkles,
   Layout,
@@ -121,27 +122,85 @@ export const MarketingStudioPage: React.FC = () => {
     price_button_text: `Pre-Order at ₹${activeApp.price || 499}/mo (Launch Soon)`
   };
 
-  const [landingContent, setLandingContent] = useState(defaultLanding);
+  const [landingContent, setLandingContent] = useState<any>(defaultLanding);
+  const [adVariants, setAdVariants] = useState<any[]>(SEED_AD_VARIANTS[activeApp.id] || SEED_AD_VARIANTS['app-strong-demand'] || []);
+  const [communityPosts, setCommunityPosts] = useState<any[]>(SEED_COMMUNITY_POSTS[activeApp.id] || SEED_COMMUNITY_POSTS['app-strong-demand'] || []);
+  const [personas, setPersonas] = useState<any[]>(SEED_PERSONAS[activeApp.id] || SEED_PERSONAS['app-strong-demand'] || []);
   const [isEditingLanding, setIsEditingLanding] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [isGeneratingAll, setIsGeneratingAll] = useState(false);
 
-  const handleRegenerate = (type: string) => {
+  // Sync state whenever activeApp changes or fetch fresh assets from backend API
+  useEffect(() => {
+    const fallbackLanding = SEED_LANDING_CONTENT[activeApp.id] || {
+      headline: `Stop Wasting Time on Manual Tasks. Meet ${activeApp.name}.`,
+      subheadline: activeApp.summary,
+      benefits: [
+        'Eliminate 15+ hours of repetitive manual work every week',
+        'Automated sync with standard industry tooling',
+        'Zero-retention deterministic privacy guarantee'
+      ],
+      features: (activeApp.features || []).map((f) => ({ title: f, description: 'Built for speed and precision.' })),
+      cta_text: 'Join the Early Access Waitlist',
+      proposed_price: activeApp.price || 499,
+      price_button_text: `Pre-Order at ₹${activeApp.price || 499}/mo (Launch Soon)`
+    };
+
+    setLandingContent(fallbackLanding);
+    setAdVariants(SEED_AD_VARIANTS[activeApp.id] || SEED_AD_VARIANTS['app-strong-demand'] || []);
+    setCommunityPosts(SEED_COMMUNITY_POSTS[activeApp.id] || SEED_COMMUNITY_POSTS['app-strong-demand'] || []);
+    setPersonas(SEED_PERSONAS[activeApp.id] || SEED_PERSONAS['app-strong-demand'] || []);
+
+    // Fetch live generated assets from backend
+    api.getGeneratedAssets(activeApp.id)
+      .then((res) => {
+        if (res.landing) setLandingContent(res.landing);
+        if (res.ads && res.ads.length > 0) setAdVariants(res.ads);
+        if (res.posts && res.posts.length > 0) setCommunityPosts(res.posts);
+        if (res.personas && res.personas.length > 0) setPersonas(res.personas);
+      })
+      .catch((err) => {
+        console.warn('[MarketingStudio] Using cached assets', err);
+      });
+  }, [activeApp.id, activeApp.name, activeApp.summary]);
+
+  const handleRegenerate = async (type: string) => {
     setIsRegenerating(true);
-    setTimeout(() => {
-      setIsRegenerating(false);
+    try {
       if (type === 'landing') {
-        setLandingContent({
-          ...landingContent,
-          headline: `Empower Your Workflow with Autonomous ${activeApp.name}`,
-          subheadline: `The next generation ${activeApp.category || 'AI'} engine that converts hours of manual work into seconds.`,
-        });
+        const res = await api.generateMarketing(activeApp.id);
+        if (res.landing) setLandingContent(res.landing);
       }
-    }, 1000);
+    } catch (err) {
+      console.warn('Backend generation failed, applying local update', err);
+      setLandingContent({
+        ...landingContent,
+        headline: `Empower Your Workflow with Autonomous ${activeApp.name}`,
+        subheadline: `The next generation ${activeApp.category || 'AI'} engine that converts hours of manual work into seconds.`,
+      });
+    } finally {
+      setIsRegenerating(false);
+    }
   };
 
-  const [adVariants] = useState(SEED_AD_VARIANTS[activeApp.id] || SEED_AD_VARIANTS['app-strong-demand']);
-  const [communityPosts] = useState(SEED_COMMUNITY_POSTS[activeApp.id] || SEED_COMMUNITY_POSTS['app-strong-demand']);
-  const [personas] = useState(SEED_PERSONAS[activeApp.id] || SEED_PERSONAS['app-strong-demand']);
+  const handleGenerateAllWithAI = async () => {
+    setIsGeneratingAll(true);
+    try {
+      const genRes = await api.generateMarketing(activeApp.id);
+      if (genRes.landing) setLandingContent(genRes.landing);
+      if (genRes.ads && genRes.ads.length > 0) setAdVariants(genRes.ads);
+
+      const resRatings = await api.runPersonaResonance(activeApp.id);
+      if (resRatings && resRatings.length > 0) setPersonas(resRatings);
+
+      const refreshed = await api.getGeneratedAssets(activeApp.id);
+      if (refreshed.posts && refreshed.posts.length > 0) setCommunityPosts(refreshed.posts);
+    } catch (err) {
+      console.error('Failed to trigger backend generation', err);
+    } finally {
+      setIsGeneratingAll(false);
+    }
+  };
 
   // Imaginary Generated Posts State
   const [imaginaryPosts, setImaginaryPosts] = useState([
@@ -267,21 +326,32 @@ export const MarketingStudioPage: React.FC = () => {
                 <span className="text-xs font-mono font-bold text-[#C59341]">4K 60FPS • HASSELBLAD H6D STILL</span>
               </div>
               <h2 className="text-2xl font-serif italic font-bold text-[#1C1A18]">
-                DocuFlow AI Campaign Media: Vertical Demo & Editorial Shoot
+                {activeApp.name} Campaign Media: Vertical Demo & Editorial Shoot
               </h2>
               <p className="text-xs text-[#5C554B] mt-0.5 font-normal">
-                Precision-calibrated media grid tailored for 9:16 vertical video reel and 4:5 native portrait photography.
+                Curated campaign media concept tailored for 9:16 vertical video reel and 4:5 native portrait photography.
               </p>
             </div>
 
             <div className="flex items-center gap-2">
               <button
-                onClick={handleGenerateImaginaryPost}
-                className="btn-olive inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold shadow-sm"
+                onClick={handleGenerateAllWithAI}
+                disabled={isGeneratingAll}
+                className="btn-gold inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold shadow-sm"
               >
-                <Sparkles className="w-3.5 h-3.5 text-white" />
-                <span>Add Variant</span>
+                <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingAll ? 'animate-spin' : ''}`} />
+                <span>{isGeneratingAll ? 'Generating...' : 'Regenerate All AI Copy'}</span>
               </button>
+            </div>
+          </div>
+
+          {/* NOTICE BANNER CLARIFYING EDITORIAL CONCEPT VS REAL GENERATOR ASSETS */}
+          <div className="p-4 rounded-2xl bg-[#FAF5ED] border border-[#C59341]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5 text-[#8F6522]">
+              <Film className="w-4 h-4 text-[#C59341] shrink-0" />
+              <span>
+                <strong>Playable Media Showcase:</strong> This video reel is an editorial production concept showing how 9:16 vertical shorts look on TikTok/Reels. The real AI-generated landing page copy, ad variants, community posts, and persona testing for <strong>{activeApp.name}</strong> are live in the tabs above!
+              </span>
             </div>
           </div>
 
@@ -409,10 +479,10 @@ export const MarketingStudioPage: React.FC = () => {
                   <span>VIRAL REEL HOOK</span>
                 </div>
                 <h3 className="text-xl font-serif italic font-bold text-[#1C1A18]">
-                  Vertical Short: "POV: You never hire an outsourced redlining agency again"
+                  {activeApp.name}: Vertical Reel Hook
                 </h3>
                 <p className="text-xs text-[#5C554B] leading-relaxed font-normal">
-                  "How to save $14,000 this month in contract legal fees with 1 prompt. Watch an 84-page Master Services Agreement get redlined in 11 seconds with 0 hallucinated indemnities."
+                  {activeApp.summary || landingContent.subheadline}
                 </p>
 
                 {/* Specs Box */}
@@ -422,7 +492,7 @@ export const MarketingStudioPage: React.FC = () => {
                 </div>
 
                 <div className="text-xs font-mono font-bold text-[#526647]">
-                  #DocuFlowAI #LegalOps #AutonomousContracts #SaaSHacks
+                  #{activeApp.name.replace(/\s+/g, '')} #SaaSHacks #{activeApp.category ? activeApp.category.replace(/[^a-zA-Z]/g, '') : 'Tech'}
                 </div>
 
                 {/* Engagement Bar */}
@@ -441,7 +511,7 @@ export const MarketingStudioPage: React.FC = () => {
                   <button
                     onClick={() =>
                       handleCopy(
-                        'Vertical Short: "POV: You never hire an outsourced redlining agency again"\n\nHow to save $14,000 this month in contract legal fees with 1 prompt.\n\n#DocuFlowAI #LegalOps #SaaSHacks',
+                        `${activeApp.name}: Vertical Short\n\n${activeApp.summary}\n\n#${activeApp.name.replace(/\s+/g, '')}`,
                         'copy-video-hook'
                       )
                     }
@@ -479,7 +549,7 @@ export const MarketingStudioPage: React.FC = () => {
               <div className="relative w-full max-w-[420px] mx-auto rounded-3xl overflow-hidden bg-[#FAF7F2] shadow-[0_20px_50px_rgba(42,39,36,0.18)] border-2 border-[#E8DFC8] group select-none flex items-center justify-center p-0">
                 <img
                   src={docuflowStudioShoot}
-                  alt="DocuFlow AI: From Draft to Done in Seconds - Autonomous Contract Engine"
+                  alt={`${activeApp.name} Campaign Shoot`}
                   className="w-full h-auto object-contain transition-transform duration-700 group-hover:scale-[1.01]"
                   style={{ aspectRatio: '818 / 1024' }}
                 />
@@ -491,7 +561,7 @@ export const MarketingStudioPage: React.FC = () => {
                 </div>
 
                 <div className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-[#526647]/90 backdrop-blur-md text-white text-[10px] font-mono font-bold border border-white/20 shadow-md">
-                  <span>docuflow.ai</span>
+                  <span>{activeApp.url ? activeApp.url.replace(/^https?:\/\//, '') : `${activeApp.name.toLowerCase().replace(/\s+/g, '')}.ai`}</span>
                 </div>
               </div>
 
@@ -502,10 +572,10 @@ export const MarketingStudioPage: React.FC = () => {
                   <span>KEY CAMPAIGN VISUAL</span>
                 </div>
                 <h3 className="text-xl font-serif italic font-bold text-[#1C1A18]">
-                  DocuFlow Studio Shoot: "From Draft to Done in Seconds"
+                  {activeApp.name} Studio Shoot: "{landingContent.headline || 'From Draft to Done in Seconds'}"
                 </h3>
                 <p className="text-xs text-[#5C554B] leading-relaxed font-normal">
-                  "The precision of machine intelligence meets the nuance of human judgment. The autonomous contract engine for modern enterprise teams. 14 contracts parsed before the coffee brews."
+                  {landingContent.subheadline || activeApp.summary}
                 </p>
 
                 {/* Specs Box */}
@@ -515,7 +585,7 @@ export const MarketingStudioPage: React.FC = () => {
                 </div>
 
                 <div className="text-xs font-mono font-bold text-[#526647]">
-                  #DocuFlowAI #LegalOps #AutonomousContracts #EnterpriseAI
+                  #{activeApp.name.replace(/\s+/g, '')} #VerifiedDemand #ProductMarketFit
                 </div>
 
                 {/* Engagement Bar */}
@@ -534,7 +604,7 @@ export const MarketingStudioPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <a
                       href={docuflowStudioShoot}
-                      download="DocuFlow-AI-Editorial-Shoot.jpg"
+                      download={`${activeApp.name}-Editorial-Shoot.jpg`}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E8DFC8] text-[#7D756C] hover:text-[#1C1A18] text-[11px] font-bold transition-all shadow-sm"
                       title="Download full resolution photo"
                     >
@@ -545,7 +615,7 @@ export const MarketingStudioPage: React.FC = () => {
                     <button
                       onClick={() =>
                         handleCopy(
-                          'DocuFlow Studio Shoot: "From Draft to Done in Seconds"\n\nThe Autonomous Contract Engine for Modern Teams.\n\n#DocuFlowAI #LegalOps #EnterpriseAI',
+                          `${activeApp.name} Studio Shoot: "${landingContent.headline}"\n\n${landingContent.subheadline}\n\n#${activeApp.name.replace(/\s+/g, '')}`,
                           'copy-photo-caption'
                         )
                       }

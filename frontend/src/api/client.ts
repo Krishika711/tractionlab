@@ -58,6 +58,35 @@ class ApiClient {
     }
   }
 
+  // GET /apps
+  async listApps(category?: string, includeScore?: boolean): Promise<AppProduct[]> {
+    const params = new URLSearchParams();
+    if (category) params.append('category', category);
+    if (includeScore !== undefined) params.append('include_score', String(includeScore));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+
+    return this.request(`/apps${qs}`, {
+      method: 'GET',
+    }, SEED_APPS);
+  }
+
+  // GET /apps/{id}
+  async getApp(appId: string): Promise<AppProduct> {
+    const fallback = SEED_APPS.find((a) => a.id === appId) || SEED_APPS[0];
+    return this.request(`/apps/${appId}`, {
+      method: 'GET',
+    }, fallback);
+  }
+
+  // PATCH /apps/{id}
+  async updateApp(appId: string, updates: Partial<AppProduct>): Promise<AppProduct> {
+    const fallback = { ...(SEED_APPS.find((a) => a.id === appId) || SEED_APPS[0]), ...updates };
+    return this.request(`/apps/${appId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates),
+    }, fallback);
+  }
+
   // POST /apps
   async createApp(payload: Partial<AppProduct>): Promise<AppProduct> {
     const fallback: AppProduct = {
@@ -102,6 +131,25 @@ class ApiClient {
     return this.request(`/apps/${appId}/intake`, {
       method: 'POST',
       body: JSON.stringify(payload),
+    }, fallback);
+  }
+
+  // GET /apps/{id}/generated
+  async getGeneratedAssets(appId: string): Promise<{
+    landing: LandingContent | null;
+    ads: AdVariantContent[];
+    posts: any[];
+    personas: PersonaRating[];
+  }> {
+    const fallback = {
+      landing: SEED_LANDING_CONTENT[appId] || null,
+      ads: SEED_AD_VARIANTS[appId] || [],
+      posts: SEED_COMMUNITY_POSTS[appId] || [],
+      personas: SEED_PERSONAS[appId] || [],
+    };
+
+    return this.request(`/apps/${appId}/generated`, {
+      method: 'GET',
     }, fallback);
   }
 
