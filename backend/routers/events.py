@@ -1,7 +1,7 @@
 import uuid
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Request, Response, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from db import get_conn
 from routers.apps import get_app_or_404
@@ -13,10 +13,10 @@ ALLOWED_EVENT_TYPES = {"view", "signup", "ad_click", "price_click", "reply"}
 
 
 class EventCreate(BaseModel):
-    app_id: str
-    variant_id: Optional[str] = None
-    type: str
-    visitor_id: Optional[str] = None
+    app_id: str = Field(..., max_length=100)
+    variant_id: Optional[str] = Field(default=None, max_length=100)
+    type: str = Field(..., max_length=50)
+    visitor_id: Optional[str] = Field(default=None, max_length=100)
 
 
 @router.post("/events", status_code=status.HTTP_201_CREATED)

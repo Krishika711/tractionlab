@@ -386,3 +386,54 @@ def test_api_routes_not_shadowed_by_catch_all(client):
     assert res_missing_api.status_code == 404
     assert res_missing_api.headers.get("content-type", "").startswith("application/json")
     assert "error" in res_missing_api.json()
+
+
+def test_get_config_endpoint(client):
+    res = client.get("/api/config")
+    assert res.status_code == 200
+    data = res.json()
+    assert "scoring_weights" in data
+    assert "scoring_targets" in data
+    assert "min_visitors" in data
+    assert data["min_visitors"] == 30
+    assert "k_factor" in data
+    assert "score_thresholds" in data
+
+
+def test_manual_scoring_fields_and_patch(client):
+    res = client.post(
+        "/api/apps",
+        json={
+            "owner_id": "builder-manual",
+            "name": "Manual Metrics App",
+            "url": "https://manual.example.com",
+            "price": 29.0,
+            "reachable_audience": 3000,
+            "margin": 0.8,
+            "category": "Productivity",
+            "ad_impressions": 500,
+            "outreach_sent": 50,
+            "outreach_replies": 10,
+            "market_discussions": 5,
+            "competitor_count": 2,
+        },
+    )
+    assert res.status_code == 201
+    app_data = res.json()
+    assert app_data["ad_impressions"] == 500
+    assert app_data["outreach_sent"] == 50
+    assert app_data["outreach_replies"] == 10
+    assert app_data["market_discussions"] == 5
+    assert app_data["competitor_count"] == 2
+    app_id = app_data["id"]
+
+    # Patch fields
+    patch_res = client.patch(
+        f"/api/apps/{app_id}",
+        json={"ad_impressions": 1200, "outreach_replies": 18},
+    )
+    assert patch_res.status_code == 200
+    patched = patch_res.json()
+    assert patched["ad_impressions"] == 1200
+    assert patched["outreach_replies"] == 18
+    assert patched["outreach_sent"] == 50

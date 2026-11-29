@@ -3,7 +3,7 @@ import json
 from typing import Any, Dict, List, Optional
 import uuid
 from fastapi import APIRouter, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from db import get_conn
 from routers.apps import serialize_app
@@ -16,7 +16,7 @@ router = APIRouter(tags=["needs"])
 def serialize_need(row: Any) -> Dict[str, Any]:
     return {
         "id": str(row["id"]),
-        "buyer_id": str(row["buyer_id"]) if row["buyer_id"] else "user-buyer-1",
+        "buyer_id": str(row["buyer_id"]) if row["buyer_id"] else "",
         "text": str(row["text"]),
         "budget_min": float(row["budget_min"]) if row["budget_min"] is not None else 100000.0,
         "budget_max": float(row["budget_max"]) if row["budget_max"] is not None else 500000.0,
@@ -26,11 +26,11 @@ def serialize_need(row: Any) -> Dict[str, Any]:
 
 
 class NeedCreate(BaseModel):
-    buyer_id: Optional[str] = "user-buyer-1"
-    text: str
+    buyer_id: Optional[str] = Field(default=None, max_length=100)
+    text: str = Field(..., max_length=2000)
     budget_min: Optional[float] = 100000.0
     budget_max: Optional[float] = 500000.0
-    category: Optional[str] = "General"
+    category: Optional[str] = Field(default="General", max_length=100)
 
 
 @router.post("/needs", status_code=status.HTTP_201_CREATED)
@@ -46,7 +46,7 @@ def create_need(body: NeedCreate):
             """,
             (
                 need_id,
-                body.buyer_id or "user-buyer-1",
+                body.buyer_id or "",
                 body.text,
                 body.budget_min if body.budget_min is not None else 100000.0,
                 body.budget_max if body.budget_max is not None else 500000.0,

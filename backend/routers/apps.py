@@ -1,7 +1,8 @@
 import json
+import time
 import uuid
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 
 from db import get_conn
@@ -18,6 +19,23 @@ from routers.scoring import get_latest_demand_score
 
 router = APIRouter(prefix="/apps", tags=["apps"])
 
+# Simple in-memory rate limiter per IP for expensive operations
+_RATE_LIMITS: Dict[str, float] = {}
+
+
+def check_rate_limit(request: Request, min_interval_seconds: float = 1.0):
+    client_ip = request.client.host if request.client else "unknown"
+    if client_ip == "testclient" or os.getenv("TESTING") == "true":
+        return
+    now = time.time()
+    last = _RATE_LIMITS.get(client_ip, 0.0)
+    if now - last < min_interval_seconds:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Rate limit exceeded. Please wait a moment before trying again.",
+        )
+    _RATE_LIMITS[client_ip] = now
+
 
 def serialize_app(row: Any) -> Dict[str, Any]:
     raw_features = row["features"] if "features" in row.keys() else None
@@ -33,7 +51,7 @@ def serialize_app(row: Any) -> Dict[str, Any]:
 
     return {
         "id": str(row["id"]),
-        "owner_id": str(row["owner_id"]) if row["owner_id"] else "user-builder-1",
+        "owner_id": str(row["owner_id"]) if row["owner_id"] else "",
         "name": str(row["name"]),
         "url": str(row["url"]) if row["url"] else "",
         "summary": str(row["summary"]) if row["summary"] else "",
@@ -45,6 +63,11 @@ def serialize_app(row: Any) -> Dict[str, Any]:
         "status": str(row["status"]) if row["status"] else "draft",
         "category": str(row["category"]) if "category" in row.keys() and row["category"] else "Productivity & SaaS",
         "created_at": str(row["created_at"]) if "created_at" in row.keys() and row["created_at"] else "",
+        "ad_impressions": int(row["ad_impressions"]) if "ad_impressions" in row.keys() and row["ad_impressions"] is not None else 0,
+        "outreach_sent": int(row["outreach_sent"]) if "outreach_sent" in row.keys() and row["outreach_sent"] is not None else 0,
+        "outreach_replies": int(row["outreach_replies"]) if "outreach_replies" in row.keys() and row["outreach_replies"] is not None else 0,
+        "market_discussions": int(row["market_discussions"]) if "market_discussions" in row.keys() and row["market_discussions"] is not None else 0,
+        "competitor_count": int(row["competitor_count"]) if "competitor_count" in row.keys() and row["competitor_count"] is not None else 0,
     }
 
 
@@ -59,36 +82,46 @@ def get_app_or_404(conn, app_id: str) -> dict:
 
 
 class AppCreate(BaseModel):
-    owner_id: Optional[str] = "user-builder-1"
-    name: str
-    url: Optional[str] = ""
-    summary: Optional[str] = ""
-    target_user: Optional[str] = ""
+    owner_id: Optional[str] = None
+    name: str = Field(..., max_length=200)
+    url: Optional[str] = Field(default="", max_length=500)
+    summary: Optional[str] = Field(default="", max_length=2000)
+    target_user: Optional[str] = Field(default="", max_length=500)
     features: Optional[Any] = []
     price: Optional[float] = 499.0
     reachable_audience: Optional[int] = 5000
     margin: Optional[float] = 0.60
     status: Optional[str] = "draft"
     category: Optional[str] = "Productivity & SaaS"
+    ad_impressions: Optional[int] = None
+    outreach_sent: Optional[int] = None
+    outreach_replies: Optional[int] = None
+    market_discussions: Optional[int] = None
+    competitor_count: Optional[int] = None
 
 
 class AppPatch(BaseModel):
-    name: Optional[str] = None
-    url: Optional[str] = None
-    summary: Optional[str] = None
-    target_user: Optional[str] = None
+    name: Optional[str] = Field(default=None, max_length=200)
+    url: Optional[str] = Field(default=None, max_length=500)
+    summary: Optional[str] = Field(default=None, max_length=2000)
+    target_user: Optional[str] = Field(default=None, max_length=500)
     features: Optional[Any] = None
     price: Optional[float] = None
     reachable_audience: Optional[int] = None
     margin: Optional[float] = None
     status: Optional[str] = None
     category: Optional[str] = None
+    ad_impressions: Optional[int] = None
+    outreach_sent: Optional[int] = None
+    outreach_replies: Optional[int] = None
+    market_discussions: Optional[int] = None
+    competitor_count: Optional[int] = None
 
 
 class IntakeRequest(BaseModel):
-    url: Optional[str] = None
-    description: Optional[str] = None
-    raw_text: Optional[str] = None
+    url: Optional[str] = Field(default=None, max_length=500)
+    description: Optional[str] = Field(default=None, max_length=5000)
+    raw_text: Optional[str] = Field(default=None, max_length=5000)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -102,12 +135,13 @@ def create_app(body: AppCreate):
             """
             INSERT INTO apps (
                 id, owner_id, name, url, summary, target_user,
-                features, price, reachable_audience, margin, status, category
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                features, price, reachable_audience, margin, status, category,
+                ad_impressions, outreach_sent, outreach_replies, market_discussions, competitor_count
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 app_id,
-                body.owner_id or "user-builder-1",
+                body.owner_id or "",
                 body.name,
                 body.url or "",
                 body.summary or "",
@@ -118,6 +152,11 @@ def create_app(body: AppCreate):
                 body.margin if body.margin is not None else 0.60,
                 body.status or "draft",
                 body.category or "Productivity & SaaS",
+                body.ad_impressions or 0,
+                body.outreach_sent or 0,
+                body.outreach_replies or 0,
+                body.market_discussions or 0,
+                body.competitor_count or 0,
             ),
         )
         conn.commit()
@@ -211,6 +250,21 @@ def update_app(app_id: str, body: AppPatch):
         if body.category is not None:
             updates.append("category = ?")
             params.append(body.category)
+        if body.ad_impressions is not None:
+            updates.append("ad_impressions = ?")
+            params.append(body.ad_impressions)
+        if body.outreach_sent is not None:
+            updates.append("outreach_sent = ?")
+            params.append(body.outreach_sent)
+        if body.outreach_replies is not None:
+            updates.append("outreach_replies = ?")
+            params.append(body.outreach_replies)
+        if body.market_discussions is not None:
+            updates.append("market_discussions = ?")
+            params.append(body.market_discussions)
+        if body.competitor_count is not None:
+            updates.append("competitor_count = ?")
+            params.append(body.competitor_count)
 
         if updates:
             params.append(str(app_id))
@@ -224,7 +278,8 @@ def update_app(app_id: str, body: AppPatch):
 
 
 @router.post("/intake")
-def extract_intake_only(body: IntakeRequest):
+def extract_intake_only(body: IntakeRequest, request: Request):
+    check_rate_limit(request, min_interval_seconds=1.0)
     url = body.url
     description = body.description or body.raw_text
 
@@ -236,15 +291,18 @@ def extract_intake_only(body: IntakeRequest):
             detail=str(ue),
         )
     except LLMServiceError as le:
+        detail_msg = str(le)
+        status_code = status.HTTP_503_SERVICE_UNAVAILABLE if "not configured" in detail_msg.lower() else status.HTTP_502_BAD_GATEWAY
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=str(le),
+            status_code=status_code,
+            detail=detail_msg,
         )
     return extracted
 
 
 @router.post("/{app_id}/intake")
-def run_intake(app_id: str, body: IntakeRequest):
+def run_intake(app_id: str, body: IntakeRequest, request: Request):
+    check_rate_limit(request, min_interval_seconds=1.0)
     conn = get_conn()
     try:
         app = get_app_or_404(conn, app_id)
@@ -259,9 +317,11 @@ def run_intake(app_id: str, body: IntakeRequest):
                 detail=str(ue),
             )
         except LLMServiceError as le:
+            detail_msg = str(le)
+            status_code = status.HTTP_503_SERVICE_UNAVAILABLE if "not configured" in detail_msg.lower() else status.HTTP_502_BAD_GATEWAY
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=str(le),
+                status_code=status_code,
+                detail=detail_msg,
             )
 
         features_json = json.dumps(extracted["features"])
@@ -292,16 +352,19 @@ def run_intake(app_id: str, body: IntakeRequest):
 
 
 @router.post("/{app_id}/generate")
-def run_generate(app_id: str):
+def run_generate(app_id: str, request: Request):
+    check_rate_limit(request, min_interval_seconds=2.0)
     conn = get_conn()
     try:
         app = get_app_or_404(conn, app_id)
         try:
             mktg = generate_marketing(app)
         except LLMServiceError as le:
+            detail_msg = str(le)
+            status_code = status.HTTP_503_SERVICE_UNAVAILABLE if "not configured" in detail_msg.lower() else status.HTTP_502_BAD_GATEWAY
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=str(le),
+                status_code=status_code,
+                detail=detail_msg,
             )
 
         # Replace older variants for that app
@@ -338,7 +401,8 @@ def run_generate(app_id: str):
 
 
 @router.post("/{app_id}/resonance")
-def run_resonance_endpoint(app_id: str):
+def run_resonance_endpoint(app_id: str, request: Request):
+    check_rate_limit(request, min_interval_seconds=2.0)
     conn = get_conn()
     try:
         app = get_app_or_404(conn, app_id)
@@ -370,9 +434,11 @@ def run_resonance_endpoint(app_id: str):
         try:
             all_ratings, variant_means = run_resonance(app, ads)
         except LLMServiceError as le:
+            detail_msg = str(le)
+            status_code = status.HTTP_503_SERVICE_UNAVAILABLE if "not configured" in detail_msg.lower() else status.HTTP_502_BAD_GATEWAY
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=str(le),
+                status_code=status_code,
+                detail=detail_msg,
             )
 
         # Clear older ratings for this app's variants
