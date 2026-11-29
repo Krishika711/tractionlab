@@ -19,8 +19,9 @@ import {
   SEED_MATCHES,
 } from './seedData';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-const DEMO_MODE = import.meta.env.VITE_ENABLE_DEMO_MODE !== 'false';
+const rawBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+const BASE_URL = rawBase.endsWith('/api') ? rawBase : `${rawBase.replace(/\/$/, '')}/api`;
+const DEMO_MODE = import.meta.env.VITE_ENABLE_DEMO_MODE === 'true';
 
 class ApiClient {
   private async request<T>(

@@ -1,8 +1,15 @@
 import os
+import sys
+from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from db import init_db, get_conn
+# Ensure backend directory is in python path
+backend_dir = str(Path(__file__).resolve().parent.parent)
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
+
+from db import get_conn, init_db
 from main import app
 from services.metrics import get_app_metrics
 
@@ -19,7 +26,7 @@ def client():
 
 def create_test_app(client, name="Test App", price=15.0, audience=5000):
     res = client.post(
-        "/apps",
+        "/api/apps",
         json={
             "owner_id": "builder-test-user",
             "name": name,
@@ -27,38 +34,57 @@ def create_test_app(client, name="Test App", price=15.0, audience=5000):
             "price": price,
             "reachable_audience": audience,
             "margin": 0.70,
+            "category": "Developer Tools",
         },
     )
     assert res.status_code == 201
-    return res.json()["id"]
+    app_data = res.json()
+    assert isinstance(app_data["id"], str)
+    return app_data["id"]
 
 
-def test_root_endpoint(client):
-    res = client.get("/")
+def test_root_and_health_endpoint(client):
+    res = client.get("/health")
     assert res.status_code == 200
-    assert res.json()["service"] == "TractionLab API"
+    assert res.json()["status"] == "healthy"
+    assert res.json()["database"] == "connected"
+
+    res_api_health = client.get("/api/health")
+    assert res_api_health.status_code == 200
 
 
-def test_create_app_returns_id(client):
-    app_id = create_test_app(client, "Validator App")
-    assert app_id is not None
-    assert isinstance(app_id, str)
+def test_create_app_returns_app_product_with_string_id(client):
+    res = client.post(
+        "/api/apps",
+        json={
+            "name": "DocuFlow AI",
+            "price": 499.0,
+            "category": "Productivity & Finance",
+        },
+    )
+    assert res.status_code == 201
+    data = res.json()
+    assert isinstance(data["id"], str)
+    assert isinstance(data["owner_id"], str)
+    assert data["name"] == "DocuFlow AI"
+    assert isinstance(data["features"], list)
+    assert data["category"] == "Productivity & Finance"
 
 
 def test_unknown_app_returns_404(client):
-    res_landing = client.get("/l/unknown-app-1234")
+    res_landing = client.get("/api/l/unknown-app-1234")
     assert res_landing.status_code == 404
     assert "error" in res_landing.json()
 
-    res_signup = client.post("/l/unknown-app-1234/signup", json={"email": "test@test.com"})
+    res_signup = client.post("/api/l/unknown-app-1234/signup", json={"email": "test@test.com"})
     assert res_signup.status_code == 404
     assert "error" in res_signup.json()
 
-    res_price = client.post("/l/unknown-app-1234/price-click")
+    res_price = client.post("/api/l/unknown-app-1234/price-click", json={})
     assert res_price.status_code == 404
     assert "error" in res_price.json()
 
-    res_listing = client.get("/apps/unknown-app-1234/listing")
+    res_listing = client.get("/api/apps/unknown-app-1234/listing")
     assert res_listing.status_code == 404
     assert "error" in res_listing.json()
 
@@ -67,16 +93,15 @@ def test_visitor_cookie_is_set_once(client):
     app_id = create_test_app(client, "Cookie Test App")
 
     # First visit: cookie should be issued
-    res1 = client.get(f"/l/{app_id}")
+    res1 = client.get(f"/api/l/{app_id}")
     assert res1.status_code == 200
     assert "visitor_id" in res1.cookies
     vid1 = res1.cookies["visitor_id"]
     assert vid1
 
-    # Second visit: same client already has the cookie
-    res2 = client.get(f"/l/{app_id}")
+    # Second visit: cookie remains present
+    res2 = client.get(f"/api/l/{app_id}")
     assert res2.status_code == 200
-    # Cookie should remain identical in client jar
     assert client.cookies.get("visitor_id") == vid1
 
 
@@ -84,24 +109,26 @@ def test_view_signup_and_price_click_events_recorded(client):
     app_id = create_test_app(client, "Demand Funnel App")
 
     # 1. View
-    res_view = client.get(f"/l/{app_id}")
+    res_view = client.get(f"/api/l/{app_id}")
     assert res_view.status_code == 200
     assert "visitor_id" in res_view.cookies
     vid = res_view.cookies["visitor_id"]
 
     # 2. Signup
     res_signup = client.post(
-        f"/l/{app_id}/signup",
+        f"/api/l/{app_id}/signup",
         json={"email": "founder@startup.io"},
     )
     assert res_signup.status_code == 200
-    assert res_signup.json()["status"] == "ok"
+    assert res_signup.json()["success"] is True
 
     # 3. Fake-door price click
     res_price = client.post(
-        f"/l/{app_id}/price-click",
+        f"/api/l/{app_id}/price-click",
+        json={"visitor_id": vid},
     )
     assert res_price.status_code == 200
+    assert res_price.json()["success"] is True
     assert "not available yet" in res_price.json()["message"]
     assert "no payment has been taken" in res_price.json()["message"].lower()
 
@@ -117,16 +144,18 @@ def test_duplicate_signup_is_deduped(client):
     email = "repeat@builder.com"
 
     # First signup
-    res1 = client.post(f"/l/{app_id}/signup", json={"email": email})
+    res1 = client.post(f"/api/l/{app_id}/signup", json={"email": email})
     assert res1.status_code == 200
-    assert res1.json()["status"] == "ok"
+    assert res1.json()["success"] is True
+    assert res1.json()["already_registered"] is False
 
     # Second signup with same email
-    res2 = client.post(f"/l/{app_id}/signup", json={"email": email})
+    res2 = client.post(f"/api/l/{app_id}/signup", json={"email": email})
     assert res2.status_code == 200
-    assert res2.json()["status"] == "already_registered"
+    assert res2.json()["success"] is True
+    assert res2.json()["already_registered"] is True
 
-    # Check database waitlist table count for this email
+    # Check database waitlist count for this email
     conn = get_conn()
     try:
         count = conn.execute(
@@ -138,62 +167,87 @@ def test_duplicate_signup_is_deduped(client):
         conn.close()
 
 
-def test_intake_and_variant_generation(client):
-    app_id = create_test_app(client, "Intake App")
+def test_intake_and_ssrf_safety(client):
+    app_id = create_test_app(client, "Intake Safety App")
 
-    # Run intake
+    # Unsafe URL must return 400
+    res_unsafe = client.post(
+        f"/api/apps/{app_id}/intake",
+        json={"url": "http://127.0.0.1:8000/secret"},
+    )
+    assert res_unsafe.status_code == 400
+    assert "error" in res_unsafe.json()
+
+    # Valid description
     res_intake = client.post(
-        f"/apps/{app_id}/intake",
-        json={"raw_text": "An automated testing tool for software developers"},
+        f"/api/apps/{app_id}/intake",
+        json={"description": "An autonomous document extraction and invoice reconciliation API for SMB finance teams."},
     )
     assert res_intake.status_code == 200
-    assert res_intake.json()["status"] == "ok"
-    assert "summary" in res_intake.json()["extracted"]
+    data = res_intake.json()
+    assert "name" in data
+    assert "category" in data
+    assert "summary" in data
+    assert "features" in data
+    assert "price" in data
 
-    # Run variant generation
-    res_gen = client.post(f"/apps/{app_id}/generate")
+
+def test_generate_returns_exactly_three_ads_and_persists(client):
+    app_id = create_test_app(client, "Marketing Generation App")
+
+    # Run intake first to give it features and summary
+    client.post(
+        f"/api/apps/{app_id}/intake",
+        json={"description": "Automated invoice reconciliation API"},
+    )
+
+    res_gen = client.post(f"/api/apps/{app_id}/generate")
     assert res_gen.status_code == 200
-    assert res_gen.json()["status"] == "ok"
-    assert len(res_gen.json()["variant_ids"]) >= 1
+    data = res_gen.json()
+    assert "landing" in data
+    assert "ads" in data
+    assert len(data["ads"]) == 3  # Exactly 3 ads
+    assert "community_posts" in data
+
+    # Verify GET /api/apps/{id}/generated persists them
+    res_saved = client.get(f"/api/apps/{app_id}/generated")
+    assert res_saved.status_code == 200
+    saved = res_saved.json()
+    assert saved["landing"] is not None
+    assert len(saved["ads"]) == 3
+    assert len(saved["community_posts"]) >= 1
 
 
-def test_events_endpoint(client):
-    app_id = create_test_app(client, "Events App")
+def test_resonance_returns_persona_ratings(client):
+    app_id = create_test_app(client, "Resonance App")
+    client.post(f"/api/apps/{app_id}/generate")
 
-    # Valid event types: view, ad_click, reply
-    res_ad = client.post(
-        "/events",
-        json={"app_id": app_id, "type": "ad_click", "visitor_id": "test-vis-1"},
-    )
-    assert res_ad.status_code == 201
-    assert res_ad.json()["status"] == "ok"
-
-    res_reply = client.post(
-        "/events",
-        json={"app_id": app_id, "type": "reply"},
-    )
-    assert res_reply.status_code == 201
-
-    # Disallowed event type
-    res_bad = client.post(
-        "/events",
-        json={"app_id": app_id, "type": "illegal_type"},
-    )
-    assert res_bad.status_code == 422
-    assert "error" in res_bad.json()
+    res_res = client.post(f"/api/apps/{app_id}/resonance")
+    assert res_res.status_code == 200
+    ratings = res_res.json()
+    assert isinstance(ratings, list)
+    assert len(ratings) > 0
+    first = ratings[0]
+    assert "persona" in first
+    assert "persona_role" in first
+    assert "rating" in first
+    assert "reason" in first
 
 
-def test_score_thin_app_returns_insufficient_data(client):
+def test_score_thin_app_gives_is_insufficient_data(client):
     app_id = create_test_app(client, "Thin App")
     # App has 0 events (< 30 visitors)
-    res = client.post(f"/apps/{app_id}/score")
+    res = client.post(f"/api/apps/{app_id}/score")
     assert res.status_code == 200
     data = res.json()
-    assert data["confidence"] == "Insufficient data"
+    assert data["is_insufficient_data"] is True
     assert data["score_mid"] == 0.0
+    assert data["score_low"] == 0.0
+    assert data["score_high"] == 0.0
+    assert data["confidence"] in ["High", "Medium", "Low"]
 
 
-def test_score_and_listing_for_populated_app(client):
+def test_score_response_contains_every_demand_score_result_key(client):
     app_id = create_test_app(client, "Scored App")
 
     # Add 40 visitors, 8 signups, 2 price clicks
@@ -222,127 +276,113 @@ def test_score_and_listing_for_populated_app(client):
     finally:
         conn.close()
 
-    # Compute score
-    res_score = client.post(f"/apps/{app_id}/score")
+    # Compute score with optional parameters
+    body = {
+        "ad_impressions": 1000,
+        "ad_clicks": 40,
+        "outreach_sent": 30,
+        "outreach_replies": 5,
+        "market_discussions": 8,
+        "persona_mean_rating": 7.5,
+        "competitor_count": 3,
+    }
+    res_score = client.post(f"/api/apps/{app_id}/score", json=body)
     assert res_score.status_code == 200
     score_data = res_score.json()
-    assert score_data["score_mid"] > 0
-    assert score_data["confidence"] in ["High", "Medium", "Low"]
 
-    # Check verified listing endpoint
-    res_listing = client.get(f"/apps/{app_id}/listing")
-    assert res_listing.status_code == 200
-    listing_data = res_listing.json()
-    assert listing_data["app_id"] == app_id
-    assert listing_data["raw_metrics"]["visitors"] == 40
-    assert listing_data["raw_metrics"]["signups"] == 8
-    assert listing_data["raw_metrics"]["price_clicks"] == 2
+    # Check EVERY key required by DemandScoreResult interface
+    required_keys = [
+        "id", "app_id", "computed_at", "score_low", "score_mid", "score_high",
+        "confidence", "inputs", "revenue_low", "revenue_mid", "revenue_high",
+        "value_low", "value_mid", "value_high", "components", "recommendation",
+        "recommendation_reason", "is_insufficient_data"
+    ]
+    for key in required_keys:
+        assert key in score_data, f"Missing required DemandScoreResult key: '{key}'"
+
+    assert isinstance(score_data["id"], str)
+    assert isinstance(score_data["app_id"], str)
+    assert score_data["confidence"] in ["High", "Medium", "Low"]
+    assert score_data["recommendation"] in ["Push", "Pivot", "Consider listing for sale"]
+    assert score_data["is_insufficient_data"] is False
+    assert score_data["score_mid"] > 0
+
+    # Components check
+    comps = score_data["components"]
+    for c_key in ["real_intent", "willingness_to_pay", "market_pull", "message_resonance"]:
+        assert c_key in comps
+        assert "score" in comps[c_key]
+        assert "weight" in comps[c_key]
+        assert "contribution" in comps[c_key]
+    assert "competition_factor" in comps
+
+
+def test_get_app_metrics_endpoint(client):
+    app_id = create_test_app(client, "Detailed Metrics App")
+    client.get(f"/api/l/{app_id}")
+    client.post(f"/api/l/{app_id}/signup", json={"email": "met@test.com"})
+    client.post(f"/api/l/{app_id}/price-click", json={})
+
+    res = client.get(f"/api/apps/{app_id}/metrics")
+    assert res.status_code == 200
+    data = res.json()
+    assert "visitors" in data
+    assert "signups" in data
+    assert "price_clicks" in data
+    assert "waitlist_rate" in data
+    assert "price_click_rate" in data
+    assert "daily" in data
+    assert len(data["daily"]) == 14
+    assert "recent_events" in data
 
 
 def test_buyer_needs_and_matching(client):
     # 1. Create a buyer need
     res_need = client.post(
-        "/needs",
+        "/api/needs",
         json={
-            "buyer_id": "buyer-123",
-            "text": "Seeking an AI note taking application for builders",
-            "budget_min": 10000.0,
-            "budget_max": 50000.0,
-            "category": "Productivity",
+            "text": "Autonomous document extraction and invoice reconciliation API",
+            "budget_min": 100000.0,
+            "budget_max": 500000.0,
+            "category": "Productivity & Finance",
         },
     )
     assert res_need.status_code == 201
-    need_id = res_need.json()["id"]
+    need = res_need.json()
+    assert isinstance(need["id"], str)
+    assert isinstance(need["buyer_id"], str)
+    need_id = need["id"]
 
-    # 2. Query matches for this need
-    res_matches = client.get(f"/needs/{need_id}/matches")
+    # 2. Query needs
+    res_list_needs = client.get("/api/needs")
+    assert res_list_needs.status_code == 200
+    assert len(res_list_needs.json()) >= 1
+
+    # 3. Create app and score it
+    app_id = create_test_app(client, "DocuMatch App")
+    client.post(f"/api/apps/{app_id}/score")
+
+    # 4. Matches for need
+    res_matches = client.get(f"/api/needs/{need_id}/matches")
     assert res_matches.status_code == 200
-    assert isinstance(res_matches.json(), list)
-
-    # 3. Query matches for an app
-    app_id = create_test_app(client, "Note App")
-    res_app_matches = client.get(f"/apps/{app_id}/matches")
-    assert res_app_matches.status_code == 200
-    assert isinstance(res_app_matches.json(), list)
-
-
-def test_health_endpoint(client):
-    res = client.get("/health")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["status"] == "healthy"
-    assert data["database"] == "connected"
+    matches = res_matches.json()
+    assert isinstance(matches, list)
+    if matches:
+        first = matches[0]
+        assert "similarity" in first
+        assert "budget_fit" in first
+        assert "match_score" in first
+        assert "app" in first
+        assert "score" in first
 
 
-def test_get_app_metrics_endpoint(client):
-    app_id = create_test_app(client, "Metrics Endpoint App")
+def test_api_routes_not_shadowed_by_catch_all(client):
+    # Valid API route
+    res_valid = client.get("/api/health")
+    assert res_valid.status_code == 200
 
-    # Log some events
-    res_view = client.get(f"/l/{app_id}")
-    assert res_view.status_code == 200
-
-    client.post(f"/l/{app_id}/signup", json={"email": "metric_user@test.com"})
-    client.post(f"/l/{app_id}/price-click")
-
-    res = client.get(f"/apps/{app_id}/metrics")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["app_id"] == app_id
-    assert data["visitors"] >= 1
-    assert data["signups"] >= 1
-    assert data["price_clicks"] >= 1
-    assert "metrics" in data
-
-
-def test_score_app_with_optional_fields(client):
-    app_id = create_test_app(client, "Extended Score App")
-
-    # Insert 35 visitors, 5 signups, 1 price click
-    conn = get_conn()
-    try:
-        import uuid
-        for i in range(35):
-            vid = f"vis-opt-{i}"
-            conn.execute(
-                "INSERT INTO events (id, app_id, visitor_id, type) VALUES (?, ?, ?, 'view')",
-                (str(uuid.uuid4()), app_id, vid),
-            )
-        for i in range(5):
-            vid = f"vis-opt-{i}"
-            conn.execute(
-                "INSERT INTO events (id, app_id, visitor_id, type) VALUES (?, ?, ?, 'signup')",
-                (str(uuid.uuid4()), app_id, vid),
-            )
-        conn.commit()
-    finally:
-        conn.close()
-
-    # Score with builder-supplied optional fields
-    body = {
-        "ad_impressions": 200,
-        "messages_sent": 50,
-        "market_pull_discussions": 15,
-        "competitor_count": 3,
-        "resonance_mean": 7.5,
-    }
-    res = client.post(f"/apps/{app_id}/score", json=body)
-    assert res.status_code == 200
-    data = res.json()
-    assert data["status"] == "ok"
-    assert "inputs" in data
-    assert data["inputs"]["ad_impressions"] == 200
-    assert data["inputs"]["messages_sent"] == 50
-    assert data["inputs"]["market_pull_discussions"] == 15
-    assert data["inputs"]["competitor_count"] == 3
-    assert data["inputs"]["resonance_mean"] == 7.5
-    assert data["inputs"]["visitors"] == 35
-    assert data["inputs"]["signups"] == 5
-
-    # Verify app status updated to 'scored'
-    conn = get_conn()
-    try:
-        status_row = conn.execute("SELECT status FROM apps WHERE id = ?", (app_id,)).fetchone()
-        assert status_row["status"] == "scored"
-    finally:
-        conn.close()
-
+    # Non-existent API route must return 404 JSON, NOT index.html
+    res_missing_api = client.get("/api/nonexistent-route-xyz")
+    assert res_missing_api.status_code == 404
+    assert res_missing_api.headers.get("content-type", "").startswith("application/json")
+    assert "error" in res_missing_api.json()

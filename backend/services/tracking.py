@@ -27,6 +27,34 @@ def get_or_create_visitor(request: Request, response: Response) -> str:
     return visitor_id
 
 
+def resolve_and_set_visitor(
+    request: Request,
+    response: Response,
+    body_visitor_id: Optional[str] = None,
+) -> str:
+    """
+    Resolve visitor_id using priority:
+    1. body_visitor_id (if non-empty)
+    2. request cookie 'visitor_id'
+    3. newly generated uuid4
+    Always sets or refreshes the cookie on the response.
+    """
+    candidate = (body_visitor_id or "").strip()
+    if not candidate:
+        candidate = request.cookies.get(COOKIE_NAME, "").strip()
+    if not candidate:
+        candidate = str(uuid.uuid4())
+
+    response.set_cookie(
+        key=COOKIE_NAME,
+        value=candidate,
+        max_age=COOKIE_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+    )
+    return candidate
+
+
 def log_event(
     app_id: str,
     event_type: str,
@@ -45,7 +73,7 @@ def log_event(
             INSERT INTO events (id, app_id, variant_id, visitor_id, type)
             VALUES (?, ?, ?, ?, ?)
             """,
-            (event_id, app_id, variant_id, visitor_id, event_type),
+            (event_id, str(app_id), variant_id, visitor_id, event_type),
         )
         conn.commit()
     finally:

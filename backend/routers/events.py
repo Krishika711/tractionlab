@@ -1,13 +1,15 @@
 import uuid
 from typing import Optional
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
 from db import get_conn
+from routers.apps import get_app_or_404
+from services.tracking import log_event, resolve_and_set_visitor
 
 router = APIRouter(tags=["events"])
 
-ALLOWED_EVENT_TYPES = {"view", "ad_click", "reply"}
+ALLOWED_EVENT_TYPES = {"view", "signup", "ad_click", "price_click", "reply"}
 
 
 class EventCreate(BaseModel):
@@ -18,7 +20,7 @@ class EventCreate(BaseModel):
 
 
 @router.post("/events", status_code=status.HTTP_201_CREATED)
-def record_event(body: EventCreate):
+def record_event(body: EventCreate, request: Request, response: Response):
     if body.type not in ALLOWED_EVENT_TYPES:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -27,31 +29,19 @@ def record_event(body: EventCreate):
 
     conn = get_conn()
     try:
-        app_row = conn.execute("SELECT id FROM apps WHERE id = ?", (body.app_id,)).fetchone()
-        if not app_row:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"App with id '{body.app_id}' not found",
-            )
-
-        event_id = str(uuid.uuid4())
-        conn.execute(
-            """
-            INSERT INTO events (id, app_id, variant_id, visitor_id, type)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                event_id,
-                body.app_id,
-                body.variant_id,
-                body.visitor_id,
-                body.type,
-            ),
-        )
-        conn.commit()
-        return {
-            "id": event_id,
-            "status": "ok",
-        }
+        get_app_or_404(conn, body.app_id)
     finally:
         conn.close()
+
+    visitor_id = resolve_and_set_visitor(request, response, body.visitor_id)
+    event_id = log_event(
+        app_id=str(body.app_id),
+        event_type=body.type,
+        visitor_id=visitor_id,
+        variant_id=body.variant_id,
+    )
+
+    return {
+        "success": True,
+        "id": event_id,
+    }
