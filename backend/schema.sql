@@ -18,7 +18,12 @@ CREATE TABLE IF NOT EXISTS apps (
     margin REAL NOT NULL DEFAULT 0.60,
     status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft', 'testing', 'scored', 'listed')),
     category TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    ad_impressions INTEGER,
+    outreach_sent INTEGER,
+    outreach_replies INTEGER,
+    market_discussions INTEGER,
+    competitor_count INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS variants (
