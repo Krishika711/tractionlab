@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}{{ content.headline or app.name }} — Early Access{% endblock %}
+
+{% block content %}
+<main class="landing-card">
+    <header class="landing-header">
+        <span class="badge">Early Stage Project</span>
+        <h1 id="landing-headline">{{ content.headline or app.name }}</h1>
+        <p class="landing-sub">{{ content.subheadline or app.summary or "Join the waitlist to receive updates and early access." }}</p>
+    </header>
+
+    {% if content.benefits %}
+    <section class="benefits-section">
+        <h3>What you get:</h3>
+        <ul class="benefits-list">
+            {% for benefit in content.benefits %}
+            <li>
+                <span class="check-icon">✓</span>
+                <span>{{ benefit }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    <section class="action-card">
+        <h2>Join the Waitlist</h2>
+        <p class="section-desc">Be the first to get access when we launch.</p>
+        
+        <form id="signup-form" class="signup-form" onsubmit="handleSignup(event)">
+            <div class="input-group">
+                <input 
+                    type="email" 
+                    id="email-input" 
+                    name="email" 
+                    placeholder="Enter your email address" 
+                    required 
+                    autocomplete="email"
+                />
+                <button type="submit" id="signup-btn" class="btn btn-primary">
+                    {{ content.cta_waitlist or "Join Waitlist" }}
+                </button>
+            </div>
+            <div id="signup-status" class="status-box" style="display: none;"></div>
+            <p class="privacy-note">Your email is only used to notify you when this launches.</p>
+        </form>
+    </section>
+
+    <section class="preorder-card">
+        <div class="price-info">
+            <span class="price-tag">{{ content.price_display or ("$" ~ (app.price | string) ~ " / month") }}</span>
+            <span class="price-sub">Special early-backer pricing</span>
+        </div>
+        <button type="button" id="price-btn" class="btn btn-secondary" onclick="handlePriceClick()">
+            {{ content.cta_preorder or "Pre-order Now" }}
+        </button>
+        <div id="price-status" class="status-box alert-box" style="display: none;"></div>
+    </section>
+</main>
+
+<script>
+    const APP_ID = "{{ app.id }}";
+
+    async function handleSignup(event) {
+        event.preventDefault();
+        const emailInput = document.getElementById("email-input");
+        const statusBox = document.getElementById("signup-status");
+        const signupBtn = document.getElementById("signup-btn");
+        const email = emailInput.value.trim();
+
+        if (!email) return;
+
+        signupBtn.disabled = true;
+        statusBox.style.display = "none";
+        statusBox.className = "status-box";
+
+        try {
+            const res = await fetch(`/l/${APP_ID}/signup`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email })
+            });
+            const data = await res.json();
+
+            statusBox.style.display = "block";
+            if (res.ok) {
+                statusBox.classList.add("status-success");
+                statusBox.textContent = data.message || "Thank you for joining the waitlist!";
+                emailInput.value = "";
+            } else {
+                statusBox.classList.add("status-error");
+                statusBox.textContent = data.error || data.detail || "Unable to join waitlist. Please try again.";
+            }
+        } catch (err) {
+            statusBox.style.display = "block";
+            statusBox.classList.add("status-error");
+            statusBox.textContent = "Network error. Please try again later.";
+        } finally {
+            signupBtn.disabled = false;
+        }
+    }
+
+    async function handlePriceClick() {
+        const priceBtn = document.getElementById("price-btn");
+        const statusBox = document.getElementById("price-status");
+
+        priceBtn.disabled = true;
+        statusBox.style.display = "none";
+        statusBox.className = "status-box alert-box";
+
+        try {
+            const res = await fetch(`/l/${APP_ID}/price-click`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" }
+            });
+            const data = await res.json();
+
+            statusBox.style.display = "block";
+            statusBox.classList.add("status-info");
+            statusBox.textContent = data.message || "This product is not available yet. No payment has been taken.";
+        } catch (err) {
+            statusBox.style.display = "block";
+            statusBox.classList.add("status-error");
+            statusBox.textContent = "Something went wrong. Please try again.";
+        } finally {
+            priceBtn.disabled = false;
+        }
+    }
+</script>
+{% endblock %}

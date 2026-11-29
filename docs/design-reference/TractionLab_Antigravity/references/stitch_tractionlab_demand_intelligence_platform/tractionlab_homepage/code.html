@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"secondary-fixed":"#6ffbbe","on-tertiary":"#233425","outline-variant":"#46483b","background":"#07160f","inverse-on-surface":"#24342b","on-background":"#d4e7da","tertiary-fixed-dim":"#b7ccb7","on-error-container":"#ffdad6","surface-container-low":"#0f1f17","tertiary-fixed":"#d3e8d2","on-tertiary-fixed-variant":"#394b3b","on-primary-fixed":"#181e00","secondary-fixed-dim":"#4edea3","surface-container-lowest":"#03110a","outline":"#919282","error":"#ffb4ab","on-primary-container":"#4e5a15","inverse-primary":"#58641e","on-surface":"#d4e7da","primary-fixed-dim":"#c0ce7c","on-secondary":"#003824","primary-fixed":"#dcea95","on-surface-variant":"#c7c8b6","surface-container-highest":"#283830","primary":"#dfed98","tertiary":"#d6ebd5","inverse-surface":"#d4e7da","on-primary":"#2c3400","surface-container":"#13231b","tertiary-container":"#bacfb9","surface-container-high":"#1d2d25","primary-container":"#c3d17f","surface-tint":"#c0ce7c","surface-dim":"#07160f","on-secondary-fixed-variant":"#005236","on-tertiary-fixed":"#0e1f12","on-secondary-container":"#00311f","on-primary-fixed-variant":"#414c06","secondary":"#4edea3","surface-variant":"#283830","on-error":"#690005","error-container":"#93000a","surface-bright":"#2c3d34","surface":"#07160f","on-secondary-fixed":"#002113","secondary-container":"#00a572","on-tertiary-container":"#475948"},"borderRadius":{"DEFAULT":"1rem","lg":"2rem","xl":"3rem","full":"9999px"},"spacing":{"space-lg":"1.5rem","margin-mobile":"1rem","space-xs":"0.25rem","gutter":"1.5rem","gutter-mobile":"0.75rem","space-sm":"0.5rem","space-md":"1rem","margin":"3rem","space-xl":"2.5rem"},"fontFamily":{"body-md":["Plus Jakarta Sans"],"headline-lg-mobile":["Newsreader"],"headline-md":["Newsreader"],"body-sm":["Plus Jakarta Sans"],"display-xl-mobile":["Newsreader"],"headline-sm":["Plus Jakarta Sans"],"label-md":["JetBrains Mono"],"label-sm":["JetBrains Mono"],"metric-lg":["Plus Jakarta Sans"],"metric-xl":["Plus Jakarta Sans"],"headline-lg":["Newsreader"],"display-xl":["Newsreader"],"body-lg":["Plus Jakarta Sans"]},"fontSize":{"body-md":["15px",{"lineHeight":"24px","fontWeight":"400"}],"headline-lg-mobile":["28px",{"lineHeight":"36px","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-md":["28px",{"lineHeight":"36px","fontWeight":"500"}],"body-sm":["13px",{"lineHeight":"20px","fontWeight":"400"}],"display-xl-mobile":["36px",{"lineHeight":"44px","letterSpacing":"-0.01em","fontWeight":"400"}],"headline-sm":["20px",{"lineHeight":"28px","fontWeight":"600"}],"label-md":["13px",{"lineHeight":"18px","letterSpacing":"0.04em","fontWeight":"500"}],"label-sm":["11px",{"lineHeight":"16px","letterSpacing":"0.06em","fontWeight":"500"}],"metric-lg":["32px",{"lineHeight":"36px","letterSpacing":"-0.02em","fontWeight":"700"}],"metric-xl":["44px",{"lineHeight":"48px","letterSpacing":"-0.03em","fontWeight":"700"}],"headline-lg":["40px",{"lineHeight":"48px","letterSpacing":"-0.02em","fontWeight":"400"}],"display-xl":["56px",{"lineHeight":"64px","letterSpacing":"-0.02em","fontWeight":"400"}],"body-lg":["18px",{"lineHeight":"28px","fontWeight":"400"}]}}}}</script></head><body class="bg-background font-body-md text-on-surface antialiased min-h-screen"><header class="fixed top-0 left-0 right-0 z-50 pt-space-sm px-gutter-mobile md:px-margin"><div class="h-20 max-w-7xl mx-auto flex items-center justify-between px-space-md bg-surface-container/85 backdrop-blur-2xl rounded-full shadow-[0_20px_40px_-15px_rgba(20,36,28,0.6)]"><div class="flex items-center gap-space-sm pl-space-xs"><img alt="TractionLab Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAF-4c_hSdNtuDvKq-NFxtAC0T7xbp9r5peCYjAeBiR656-0c6FAss6UlYLE6y57vJnt6EfRGPrzNfmJ8dZZKj_FaXltWPEGoHZ-Ac20UoWOhOdQSqJe2lbyoSaY16JCdxX8RcsHzZkBeXbfUvI-IjTwChvCAd0VfA4J9LIQV8rvlpKErI6DTvP8_bZXVnqwDbyZn9DMwPz8hoPkYEWgXrprhVMR9T2vk0vtVpYNO7y-Q"/><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight hidden sm:inline-block">TractionLab</span><span class="font-label-sm text-label-sm text-secondary bg-surface-container-high px-2 py-0.5 rounded-full">PRO</span></div><nav class="hidden xl:flex items-center gap-1 bg-surface-container-low/60 p-1.5 rounded-full" data-active-classes="bg-primary text-on-primary font-bold shadow-[0_0_20px_rgba(195,209,127,0.25)]"><a aria-current="page" class="px-3.5 py-1.5 rounded-full transition-all bg-primary text-on-primary font-bold shadow-[0_0_20px_rgba(195,209,127,0.25)]" data-path="overview" href="#">Overview</a><a class="px-3.5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all text-body-sm font-body-sm" data-path="ai-onboarding" href="#">AI Onboarding</a><a class="px-3.5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all text-body-sm font-body-sm" data-path="marketing-studio" href="#">Marketing Studio</a><a class="px-3.5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all text-body-sm font-body-sm" data-path="market-intelligence" href="#">Market Intelligence</a><a class="px-3.5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all text-body-sm font-body-sm" data-path="demand-score" href="#">Demand Score</a><a class="px-3.5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all text-body-sm font-body-sm" data-path="valuation" href="#">Valuation</a><a class="px-3.5 py-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all text-body-sm font-body-sm" data-path="buyer-marketplace" href="#">Buyer Marketplace</a></nav><div class="flex items-center gap-space-sm pr-space-xs"><button aria-label="Notifications" class="relative p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all" type="button"><span class="material-symbols-outlined text-xl">notifications</span><span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-secondary animate-pulse"></span></button><div class="hidden md:flex items-center gap-2 bg-surface-container-low px-3 py-1.5 rounded-full"><span class="w-2 h-2 rounded-full bg-secondary"></span><span class="font-body-sm text-body-sm text-on-surface font-medium">SaaS Pulse AI</span><span class="font-label-sm text-label-sm bg-secondary-container/30 text-secondary px-2 py-0.5 rounded-full">Verified Demo</span><span class="material-symbols-outlined text-sm text-on-surface-variant">expand_more</span></div><div class="relative flex items-center pl-1"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDEtUTNh2xVf4I2PROVcmMED0Un_8x_8nxfdB-aDo1w20oXQ1WpGI5Vn0wYRdrFxWzeK7ubks_WYBdhUvOZRyfs61mMzyMIF1B3YhfK_LoCpjKtqzWh-4x5nens16gQX6-uSQAV2jAe7gdGKqwap_M0vb3hr6PxTcvbUE41W-UzIg5cTkUkRqU4Md9u2fdEuYTxK0R32qKWYpDg5ekI0JOeoyLBVtX8hYPvuilMPJah"/><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-secondary"></span></div></div></div></header><main class="w-full pt-20 bg-background"><div class="flex flex-col w-full">
+<!-- Top Ambient Glow & Radial Meshes -->
+<div class="relative w-full overflow-hidden pb-space-xl">
+<div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[850px] h-[550px] bg-primary/10 rounded-full blur-[140px] pointer-events-none"></div>
+<div class="absolute top-72 -left-48 w-[450px] h-[450px] bg-secondary/10 rounded-full blur-[120px] pointer-events-none"></div>
+<div class="absolute top-96 -right-48 w-[500px] h-[500px] bg-primary-container/10 rounded-full blur-[130px] pointer-events-none"></div>
+<!-- Editorial Header Hero Content -->
+<div class="relative max-w-7xl mx-auto px-gutter-mobile md:px-margin pt-space-lg lg:pt-space-xl">
+<!-- Institutional Status Pill -->
+<div class="flex items-center justify-between mb-space-md">
+<div class="inline-flex items-center gap-2 bg-surface-container-high/80 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-sm">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-secondary tracking-wider uppercase">Algorithmic Demand Engine v4.2</span>
+<span class="text-outline-variant font-label-sm text-label-sm">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Live Validation Quorum</span>
+</div>
+<div class="hidden md:flex items-center gap-space-sm font-label-sm text-label-sm text-on-surface-variant">
+<span>LATENCY: 12ms</span>
+<span class="text-outline-variant">/</span>
+<span>SAMPLE SIZE: 1.4M INTENT TRACES</span>
+</div>
+</div>
+<!-- Hero Grid: Typographic Masthead + Kinetic Visual -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
+<!-- Left: Editorial Headline & Actions -->
+<div class="lg:col-span-7 flex flex-col z-10">
+<p class="font-label-md text-label-md text-primary tracking-widest uppercase mb-space-xs">
+            Organic Intelligence • Pre-Seed to Series A
+          </p>
+<h1 class="font-headline-lg text-headline-lg lg:font-display-xl lg:text-display-xl text-on-surface tracking-tight leading-[1.08] mb-space-md">
+            Prove demand <br/>
+<span class="italic font-normal text-primary">before</span> you pitch.
+          </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl leading-relaxed mb-space-lg">
+            Turn your software concept into measurable market evidence. Validate consumer purchase intent, decode synthetic audience panels, project deterministic valuations, and syndicate verified deal flow to top acquirers.
+          </p>
+<!-- Action Group -->
+<div class="flex flex-wrap items-center gap-space-sm sm:gap-space-md mb-space-lg">
+<a class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-primary text-on-primary font-body-md text-body-md font-semibold transition-all duration-300 hover:scale-[1.02] shadow-[0_0_24px_rgba(223,237,152,0.35)]" href="#stepper-anchor">
+<span>Validate your app</span>
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</a>
+<a class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-surface-container/60 hover:bg-surface-container-high/80 text-on-surface font-body-md text-body-md backdrop-blur-xl transition-all duration-300 shadow-sm" href="#marketplace-preview">
+<span class="material-symbols-outlined text-lg text-secondary">storefront</span>
+<span>Explore marketplace</span>
+</a>
+</div>
+<!-- Micro Metrology Bar -->
+<div class="grid grid-cols-3 gap-space-sm pt-space-md max-w-lg bg-surface-container-lowest/40 backdrop-blur-md rounded-2xl p-space-md shadow-inner">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-0.5">Mean Margin</div>
+<div class="font-metric-lg text-metric-lg text-on-surface tracking-tight">84.2%</div>
+<div class="font-label-sm text-label-sm text-secondary flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-xs">trending_up</span> +3.1σ high-yield
+              </div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-0.5">Confidence</div>
+<div class="font-metric-lg text-metric-lg text-primary tracking-tight">99.4%</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Bayesian cohort</div>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-0.5">Speed to Signal</div>
+<div class="font-metric-lg text-metric-lg text-on-surface tracking-tight">48h</div>
+<div class="font-label-sm text-label-sm text-secondary-fixed mt-0.5">Autonomous ad ops</div>
+</div>
+</div>
+</div>
+<!-- Right: Kinetic Visual Stage (Reference Image 8 Hand Connection Aesthetic) -->
+<div class="lg:col-span-5 relative flex items-center justify-center mt-space-md lg:mt-0">
+<!-- Glass Vessel Container -->
+<div class="relative w-full aspect-[4/5] max-w-md rounded-3xl overflow-hidden bg-surface-container/50 backdrop-blur-2xl p-space-md flex flex-col justify-between shadow-[0_25px_60px_-15px_rgba(7,22,15,0.8)]">
+<!-- Ambient Interior Shimmer -->
+<div class="absolute -top-24 -right-24 w-64 h-64 bg-primary/20 rounded-full blur-3xl pointer-events-none"></div>
+<div class="absolute -bottom-24 -left-24 w-64 h-64 bg-secondary/15 rounded-full blur-3xl pointer-events-none"></div>
+<!-- Top HUD inside vessel -->
+<div class="relative z-10 flex items-center justify-between">
+<div class="flex items-center gap-2 bg-surface-container-highest/60 backdrop-blur-lg px-3 py-1 rounded-full">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-ping"></span>
+<span class="font-label-sm text-label-sm text-on-surface">SYNAPSE-TELEMETRY // 01</span>
+</div>
+<div class="font-label-sm text-label-sm text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                ACTIVE SYNCHRONY
+              </div>
+</div>
+<!-- Central Cinematic Hand Interaction Reference -->
+<div class="relative w-full h-64 flex items-center justify-center my-auto">
+<!-- Visual backdrop sphere -->
+<div class="absolute w-44 h-44 rounded-full bg-gradient-to-tr from-surface-bright/30 via-tertiary-container/20 to-primary/30 blur-md shadow-2xl animate-pulse"></div>
+<!-- Main Hero Image portraying Human-Machine Contact -->
+<img class="w-full h-full object-contain relative z-10 filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)]" data-alt="Editorial close-up of an organic human hand extending gracefully to touch a sculpted sleek metallic robotic hand, cinematic soft lighting with subtle emerald and olive lime ambient reflections, ivory highlights, dark minimalist background in the spirit of modern artificial intelligence and human synergy, crisp detail." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDFoVnl2JtwkIR2-yi5rhjGKai7Yxdc6R8JlD8QGESw2Y2ETDcQ9ZWe8GDIP-J2w6GVkCs8IhU_eAXYiKdS_c2yTGH4skZGY4_xyLec4iaW5j9ykaxfQifdnpCzKuZisiwBN4DawqeuDpZ63h8ZC1ylIYCib0Sud9DI-AFzUe0iPj9TiVwmeIGRGPlhMTVk45KOjtoLIqVEoTPF_3wX49wU8ymPgJkqtv-aOBUF6Pqd"/>
+<!-- Floating Tactical UI Chips pinned over the visual -->
+<div class="absolute -left-2 top-8 z-20 bg-surface-container-high/90 backdrop-blur-xl px-3 py-2 rounded-xl shadow-lg flex items-center gap-2 transform -rotate-1 hover:rotate-0 transition-transform">
+<span class="material-symbols-outlined text-secondary text-sm">psychology</span>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant text-[10px] leading-tight">PERSONA SYNTHESIS</div>
+<div class="font-body-sm text-body-sm text-on-surface font-semibold">1,024 Agents Active</div>
+</div>
+</div>
+<div class="absolute -right-3 bottom-6 z-20 bg-surface-container-high/90 backdrop-blur-xl px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 transform rotate-2 hover:rotate-0 transition-transform">
+<span class="material-symbols-outlined text-primary text-base">verified</span>
+<div>
+<div class="font-label-sm text-label-sm text-primary text-[10px] uppercase font-bold tracking-wider">Signal Accuracy</div>
+<div class="font-headline-sm text-headline-sm text-on-surface font-bold leading-none">94.2%</div>
+</div>
+</div>
+</div>
+<!-- Vessel Bottom Telemetry Gauge -->
+<div class="relative z-10 bg-surface-container-lowest/80 backdrop-blur-lg rounded-2xl p-space-sm shadow-md">
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Autonomous Ad Deployments</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">18 / 18 LIVE</span>
+</div>
+<div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary via-primary to-primary-fixed w-[88%] rounded-full transition-all duration-1000"></div>
+</div>
+<div class="flex justify-between items-center mt-2 font-label-sm text-label-sm text-on-surface-variant">
+<span>Meta Ads / Reddit / TikTok</span>
+<span class="text-on-surface font-medium">$0.42 Avg. CPC</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- STATS TICKER STRIP -->
+<section class="w-full bg-surface-container-low/70 backdrop-blur-xl shadow-inner py-space-sm">
+<div class="max-w-7xl mx-auto px-gutter-mobile md:px-margin">
+<div class="flex flex-wrap items-center justify-between gap-y-3 gap-x-6 text-on-surface-variant font-label-sm text-label-sm">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-on-surface font-semibold">$42,850,000+</span>
+<span>Validated Deal Pipeline Potential</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary">insights</span>
+<span class="text-on-surface font-semibold">1,280+</span>
+<span>B2B &amp; Consumer Apps Evaluated</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-secondary-fixed">groups</span>
+<span class="text-on-surface font-semibold">340+</span>
+<span>Verified Institutional Acquirers</span>
+</div>
+<div class="hidden xl:flex items-center gap-2 bg-surface-container px-2.5 py-1 rounded-full text-secondary">
+<span class="material-symbols-outlined text-xs">verified_user</span>
+<span>Continuous Monte-Carlo Simulation</span>
+</div>
+</div>
+</div>
+</section>
+<!-- PRODUCT JOURNEY STEPPER -->
+<section class="max-w-7xl mx-auto px-gutter-mobile md:px-margin py-space-xl w-full" id="stepper-anchor">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-space-lg">
+<div>
+<div class="inline-flex items-center gap-2 bg-primary/10 text-primary font-label-sm text-label-sm px-3 py-1 rounded-full uppercase tracking-wider mb-space-xs">
+          Engine Pipeline
+        </div>
+<h2 class="font-headline-md text-headline-md text-on-surface">
+          From abstract concept to closed acquisition.
+        </h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-md mt-2 md:mt-0">
+        A seamless closed-loop pipeline generating cold data, autonomous real-world smoke tests, and verified buyer introductions in days.
+      </p>
+</div>
+<!-- Stepper Nodes Grid -->
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-space-sm">
+<!-- Step 1 -->
+<div class="relative bg-surface-container/70 backdrop-blur-xl p-space-md rounded-2xl shadow-sm hover:bg-surface-container-high transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-primary font-mono font-bold">01</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant group-hover:text-primary transition-colors">upload_file</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-base mb-1">Submit</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Input PRD, Figma prototypes, or simple thesis prompt.</p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center justify-between font-label-sm text-label-sm text-secondary">
+<span>Schema Parsed</span>
+<span class="material-symbols-outlined text-xs">check_circle</span>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="relative bg-surface-container/70 backdrop-blur-xl p-space-md rounded-2xl shadow-sm hover:bg-surface-container-high transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-primary font-mono font-bold">02</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant group-hover:text-primary transition-colors">auto_awesome</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-base mb-1">Generate</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">AI builds mock landing funnels, pricing tiers &amp; ad variants.</p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center justify-between font-label-sm text-label-sm text-secondary">
+<span>6 Variants</span>
+<span class="material-symbols-outlined text-xs">tune</span>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="relative bg-surface-container/70 backdrop-blur-xl p-space-md rounded-2xl shadow-sm hover:bg-surface-container-high transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-secondary font-mono font-bold">03</span>
+<span class="material-symbols-outlined text-base text-secondary group-hover:animate-spin">autorenew</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-base mb-1">Test</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Autonomous traffic routed through high-intent targeted networks.</p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center justify-between font-label-sm text-label-sm text-secondary">
+<span>Live Micro-Ads</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="relative bg-surface-container/70 backdrop-blur-xl p-space-md rounded-2xl shadow-sm hover:bg-surface-container-high transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-primary font-mono font-bold">04</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant group-hover:text-primary transition-colors">speed</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-base mb-1">Score</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Demand index weighted by willingness to pay and click entropy.</p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center justify-between font-label-sm text-label-sm text-primary">
+<span>Score: 89/100</span>
+<span class="material-symbols-outlined text-xs">star</span>
+</div>
+</div>
+<!-- Step 5 -->
+<div class="relative bg-surface-container/70 backdrop-blur-xl p-space-md rounded-2xl shadow-sm hover:bg-surface-container-high transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-primary font-mono font-bold">05</span>
+<span class="material-symbols-outlined text-base text-on-surface-variant group-hover:text-primary transition-colors">query_stats</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-base mb-1">Value</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Empirical ARR forecast curves and enterprise multiple bracket.</p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span>$1.2M - $2.8M</span>
+<span class="material-symbols-outlined text-xs">trending_up</span>
+</div>
+</div>
+<!-- Step 6 -->
+<div class="relative bg-primary/10 border-primary/20 backdrop-blur-xl p-space-md rounded-2xl shadow-sm hover:bg-primary/20 transition-all flex flex-col justify-between group">
+<div>
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-md text-label-md text-primary font-mono font-bold">06</span>
+<span class="material-symbols-outlined text-base text-primary">handshake</span>
+</div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface text-base mb-1">Match</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Private syndication to pre-vetted corporate and VC acquirers.</p>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center justify-between font-label-sm text-label-sm text-primary font-bold">
+<span>Direct Intro</span>
+<span class="material-symbols-outlined text-xs">open_in_new</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 4 PRIMARY FEATURE PILLARS -->
+<section class="max-w-7xl mx-auto px-gutter-mobile md:px-margin py-space-lg w-full">
+<div class="text-center max-w-3xl mx-auto mb-space-xl">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest bg-secondary-container/20 px-3.5 py-1 rounded-full">
+        Architectural Competencies
+      </span>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mt-space-sm">
+        Engineered for statistical certainty.
+      </h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">
+        Replace founder intuition with cold empirical validation mechanics.
+      </p>
+</div>
+<!-- Feature Bento Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+<!-- Pillar 1: Global Market Intelligence (Col-7) -->
+<div class="lg:col-span-7 bg-surface-container/60 backdrop-blur-2xl rounded-3xl p-space-lg shadow-sm flex flex-col justify-between overflow-hidden relative group">
+<div class="absolute -right-16 -top-16 w-56 h-56 bg-primary/10 rounded-full blur-2xl pointer-events-none group-hover:bg-primary/20 transition-all"></div>
+<div>
+<div class="flex items-center gap-2 text-secondary font-label-sm text-label-sm mb-space-xs">
+<span class="material-symbols-outlined text-base">public</span>
+<span>PILLAR 01 // GEOGRAPHIC DENSITY</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-xs">
+            Global Market Intelligence
+          </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-xl mb-space-md">
+            Uncover geo-distributed intent corridors before writing a line of code. We track willingness-to-pay indexed across 48 global tech jurisdictions.
+          </p>
+</div>
+<!-- Embedded SVG Visualization: Geospatial Density Graph -->
+<div class="bg-surface-container-lowest/80 rounded-2xl p-space-md shadow-inner">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface">Top Geographic Yield Densities</span>
+<span class="font-label-sm text-label-sm text-secondary font-mono">Normalized Demand Score</span>
+</div>
+<!-- Bar Graph Visualization -->
+<div class="space-y-3 font-label-sm text-label-sm">
+<div>
+<div class="flex justify-between text-on-surface-variant mb-1">
+<span>North America (SF / NYC / Toronto)</span>
+<span class="text-on-surface font-semibold">96.8 / 100</span>
+</div>
+<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary-container to-primary rounded-full w-[96%]"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-on-surface-variant mb-1">
+<span>Western Europe (London / Berlin / Paris)</span>
+<span class="text-on-surface font-semibold">88.4 / 100</span>
+</div>
+<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary-container to-secondary rounded-full w-[88%]"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-on-surface-variant mb-1">
+<span>APAC (Singapore / Tokyo / Sydney)</span>
+<span class="text-on-surface font-semibold">81.2 / 100</span>
+</div>
+<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-secondary to-secondary-fixed-dim rounded-full w-[81%]"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Pillar 2: Real Demand Validation (Col-5) -->
+<div class="lg:col-span-5 bg-surface-container/60 backdrop-blur-2xl rounded-3xl p-space-lg shadow-sm flex flex-col justify-between group">
+<div>
+<div class="flex items-center gap-2 text-primary font-label-sm text-label-sm mb-space-xs">
+<span class="material-symbols-outlined text-base">ads_click</span>
+<span>PILLAR 02 // BEHAVIORAL PROOF</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-xs">
+            Real Demand Validation
+          </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-md">
+            Zero surveys, zero hypothetical affirmations. We measure live checkout-intent click-throughs and deposit holds from authentic prospects.
+          </p>
+</div>
+<!-- Telemetry Card Mockup -->
+<div class="bg-surface-container-lowest/80 rounded-2xl p-space-md shadow-inner flex flex-col gap-space-sm">
+<div class="flex items-center justify-between pb-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Intent Funnel</span>
+<span class="font-label-sm text-label-sm bg-secondary/15 text-secondary px-2 py-0.5 rounded-full font-bold">14.6% Conversion</span>
+</div>
+<div class="grid grid-cols-2 gap-2 text-center">
+<div class="bg-surface-container-high p-2.5 rounded-xl">
+<div class="font-metric-lg text-metric-lg text-on-surface font-bold">3,892</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Ad Impressions</div>
+</div>
+<div class="bg-surface-container-high p-2.5 rounded-xl">
+<div class="font-metric-lg text-metric-lg text-primary font-bold">568</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Stripe Pre-Orders</div>
+</div>
+</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant flex items-center justify-between pt-1">
+<span>Stripe Connect Sandbox</span>
+<span class="text-secondary font-mono">100% Non-Invasive</span>
+</div>
+</div>
+</div>
+<!-- Pillar 3: Valuation & Forecasting (Col-5) -->
+<div class="lg:col-span-5 bg-surface-container/60 backdrop-blur-2xl rounded-3xl p-space-lg shadow-sm flex flex-col justify-between group">
+<div>
+<div class="flex items-center gap-2 text-secondary font-label-sm text-label-sm mb-space-xs">
+<span class="material-symbols-outlined text-base">monitoring</span>
+<span>PILLAR 03 // QUANTITATIVE VALUE</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-xs">
+            Valuation &amp; Forecasting
+          </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-space-md">
+            Deterministic revenue models mapped from empirical CAC, LTV proxies, and historical cohort dynamics.
+          </p>
+</div>
+<!-- Inline SVG Area Forecast Chart -->
+<div class="bg-surface-container-lowest/80 rounded-2xl p-space-md shadow-inner">
+<div class="flex justify-between items-center mb-2">
+<span class="font-label-sm text-label-sm text-on-surface">ARR Multiplier Projection</span>
+<span class="font-label-sm text-label-sm text-primary font-mono">8.2x Med. Multiple</span>
+</div>
+<svg class="w-full h-24 text-primary" fill="none" viewbox="0 0 300 100">
+<defs>
+<lineargradient id="chartGradient" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#dfed98" stop-opacity="0.35"></stop>
+<stop offset="100%" stop-color="#dfed98" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<path d="M0,85 Q60,75 110,60 T220,35 T300,10 L300,100 L0,100 Z" fill="url(#chartGradient)"></path>
+<path d="M0,85 Q60,75 110,60 T220,35 T300,10" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"></path>
+<circle cx="220" cy="35" fill="#dfed98" r="4"></circle>
+<circle cx="300" cy="10" fill="#4edea3" r="4"></circle>
+</svg>
+<div class="flex justify-between items-center mt-2 font-label-sm text-label-sm text-on-surface-variant">
+<span>Month 0: $0</span>
+<span>Month 6: $45k MRR</span>
+<span class="text-secondary font-semibold">Month 18: $180k MRR</span>
+</div>
+</div>
+</div>
+<!-- Pillar 4: Buyer Marketplace (Col-7) -->
+<div class="lg:col-span-7 bg-surface-container/60 backdrop-blur-2xl rounded-3xl p-space-lg shadow-sm flex flex-col justify-between group relative overflow-hidden" id="marketplace-preview">
+<div class="absolute -right-20 -bottom-20 w-64 h-64 bg-secondary/10 rounded-full blur-3xl pointer-events-none group-hover:bg-secondary/20 transition-all"></div>
+<div>
+<div class="flex items-center gap-2 text-primary font-label-sm text-label-sm mb-space-xs">
+<span class="material-symbols-outlined text-base">handshake</span>
+<span>PILLAR 04 // LIQUIDITY CORRIDOR</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-space-xs">
+            Direct Buyer Marketplace
+          </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-xl mb-space-md">
+            Skip the broker friction. When your app achieves an Institutional Demand Score ≥85, it is automatically cataloged in our confidential private acquisition room.
+          </p>
+</div>
+<!-- Deal Room Live Preview Rows -->
+<div class="space-y-2.5">
+<!-- Row 1 -->
+<div class="bg-surface-container-high/70 hover:bg-surface-container-high rounded-xl p-3 flex items-center justify-between transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-bright flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-lg">neurology</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-sm text-on-surface font-semibold">CortexVoice AI</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant text-[11px]">Audio Workflow SaaS • Score: 94</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-right hidden sm:block">
+<div class="font-metric-lg text-metric-lg text-sm text-primary font-bold">$1.8M - $2.4M</div>
+<div class="font-label-sm text-label-sm text-secondary text-[10px]">3 LOIs Pending</div>
+</div>
+<button class="px-3 py-1.5 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm hover:bg-primary hover:text-on-primary transition-all">
+                Data Room
+              </button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="bg-surface-container-high/70 hover:bg-surface-container-high rounded-xl p-3 flex items-center justify-between transition-colors">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-bright flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-lg">shield</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-sm text-on-surface font-semibold">LedgerGuard Pro</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant text-[11px]">Fintech Compliance API • Score: 91</div>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="text-right hidden sm:block">
+<div class="font-metric-lg text-metric-lg text-sm text-primary font-bold">$3.2M Estimated</div>
+<div class="font-label-sm text-label-sm text-secondary text-[10px]">Under Acquisition Review</div>
+</div>
+<button class="px-3 py-1.5 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm hover:bg-primary hover:text-on-primary transition-all">
+                Data Room
+              </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- IMAGE SHOWCASE: THE QUANTITATIVE EDITORIAL EXPERIENCE -->
+<section class="max-w-7xl mx-auto px-gutter-mobile md:px-margin py-space-xl w-full">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Card 1 -->
+<div class="relative rounded-3xl overflow-hidden bg-surface-container/80 shadow-md group">
+<div class="h-64 w-full overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" data-alt="Editorial visual of an institutional venture capitalist reviewing real-time algorithmic market demand telemetry on a matte minimalist glass display, dim luxury dark green ambient lighting, highly detailed sleek tactile aesthetics." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0QKbDesaZdtEkfAb55GazmYeF5IRVA5Psvjn-63ew2rfLXtKsRQvYV9l2fcW2Q3GRYrAvM_-4d3yYyoEbaDw3Pvs5rOIiRlJ3b1nhPV0eHIzyokqOTFhsD54UArusXp3avdN8pUhyG6nlutijLFG8Sy2_tTRYR3NsDZ_g5yQZoEhpj65ZVJA3oRhPxz8Bt3O4YT_flk3RMNOZFW64Zwr5fU4AQAn94nguRxoL_zlX"/>
+</div>
+<div class="p-space-md">
+<div class="font-label-sm text-label-sm text-primary uppercase font-mono mb-1">01 / Syndicate Insights</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-2">Institutional-Grade Due Diligence</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Reports formatted directly to tier-1 venture and micro-PE investment committee standards.
+          </p>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="relative rounded-3xl overflow-hidden bg-surface-container/80 shadow-md group">
+<div class="h-64 w-full overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" data-alt="Macro artistic photograph of high-precision organic architecture combined with microchip circuits, olive lime and dark forest moss green reflections, dark luxury mood, minimal depth of field." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBNnfRuWI3W1-Wgemiwf495ozRfk2Wu__nu70fksMyz6DQiZGmMU-0U6qh_fFzbGJZ7ifMU61KPideToRmJinSE7HjNNbuDETCxNOycVC32YPOj9EypBRf_93pe9DXTf3QJ0s2VT4SZnO0TpcqBwqg0FWw01K64e2pdcjXGYTDxm_mDUjMO71EU0swMQiAqhao6c1_G7Nr3hkcc1lDbDSl4_m-ZVEAqfvOoMz2lHgdU"/>
+</div>
+<div class="p-space-md">
+<div class="font-label-sm text-label-sm text-secondary uppercase font-mono mb-1">02 / Synthetic Cohorts</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-2">Autonomous Agent Personas</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Simulate 10,000 hyper-specific buyer personas to stress-test your packaging and pricing sensitivities.
+          </p>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="relative rounded-3xl overflow-hidden bg-surface-container/80 shadow-md group">
+<div class="h-64 w-full overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" data-alt="Modern architectural glass pavilion surrounded by tranquil dark botanical greenery at dusk, minimalist warm lime interior lighting, editorial luxury tech headquarters aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBm37BJo96pEU-K356pFJhJ5OgK5uDbOL7S5XFvONrgT0nrAxB33thesr3Jx32LtJreIFeRzF76eIyKpzgHuvvUuhFOac8a0vM_avzv96xlwY1cZstVO_mfZJ4tWySH6QKow5LcfLBqzv1HbjVViykfl4MFtmP3DMPpiCk_6x0sirdeHAQEyrOqA0E9BWeCtcqwuhWBiwdthFvpXxsEGOY1NRarnFYrDiCiCJXTrO9F"/>
+</div>
+<div class="p-space-md">
+<div class="font-label-sm text-label-sm text-primary uppercase font-mono mb-1">03 / Capital Matching</div>
+<h4 class="font-headline-sm text-headline-sm text-on-surface mb-2">Curated Buyer Introductions</h4>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+            Connect directly with active serial acquirers, strategic operators, and rollup funds seeking proven products.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- TESTIMONIAL / EDITORIAL QUOTE BLOCK -->
+<section class="max-w-7xl mx-auto px-gutter-mobile md:px-margin py-space-lg w-full">
+<div class="relative bg-surface-container-high/50 backdrop-blur-2xl rounded-3xl p-space-lg md:p-space-xl overflow-hidden shadow-xl">
+<div class="absolute -right-10 -bottom-10 w-96 h-96 bg-primary/10 rounded-full blur-[100px] pointer-events-none"></div>
+<div class="max-w-4xl mx-auto flex flex-col items-center text-center">
+<span class="material-symbols-outlined text-4xl text-primary mb-space-sm opacity-80">format_quote</span>
+<blockquote class="font-headline-md text-headline-md md:font-headline-lg md:text-headline-lg text-on-surface italic leading-snug tracking-tight mb-space-md">
+          “TractionLab gave us irrefutable empirical proof of willingness-to-pay in 72 hours. We raised our $2.4M seed round without presenting a pitch deck—only our TractionLab demand certificate.”
+        </blockquote>
+<div class="flex items-center gap-space-sm">
+<img class="w-12 h-12 rounded-full object-cover" data-alt="Crisp professional headshot of a confident female tech founder in modern minimalist attire, dark botanical luxury background, cinematic studio portrait." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAUWI5FeDvZG8HYbi46iBgAFx-hafPPSLCUaFHwt3t1GDH86EislR7r9PqJ7UMwcSlMNlXryr-3BlTFk2HDCNdP93I195rRQOXM7R3M3nYu3FjypLpEoHOGq5qEpUVFE2GsbJHkzXpuwPa71pU2BJTXJKMP1vSaU7OCcpqOfuRdrXqxh6iESz71Ei_Bs0xYmP9X2ehF8wfo-DNGsTz61H8yIkBkunRj5i5yLNURtRIc"/>
+<div class="text-left">
+<div class="font-headline-sm text-headline-sm text-sm text-on-surface font-bold">Elena Vance</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Founder &amp; CEO, HyperStream AI (Acquired by Vercel)</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- CONCLUDING CTA SECTION -->
+<section class="max-w-7xl mx-auto px-gutter-mobile md:px-margin py-space-xl w-full">
+<div class="relative rounded-3xl bg-surface-container/70 backdrop-blur-2xl p-space-lg md:p-space-xl flex flex-col md:flex-row items-center justify-between gap-space-lg shadow-2xl overflow-hidden">
+<!-- Glow Accent -->
+<div class="absolute top-0 right-0 w-80 h-80 bg-primary/15 rounded-full blur-[90px] pointer-events-none"></div>
+<div class="max-w-xl z-10">
+<div class="font-label-sm text-label-sm text-secondary uppercase tracking-widest mb-space-xs font-mono">
+          Ready to deploy telemetry?
+        </div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-space-xs">
+          Validate your thesis with scientific rigor.
+        </h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Launch your automated cohort test suite in less than 15 minutes. No code modifications or credit card required for initial signal diagnostics.
+        </p>
+</div>
+<div class="flex flex-col sm:flex-row items-center gap-space-sm z-10 w-full md:w-auto">
+<button class="w-full sm:w-auto px-8 py-4 rounded-full bg-primary text-on-primary font-body-md text-body-md font-bold shadow-[0_0_30px_rgba(223,237,152,0.4)] hover:scale-105 transition-all">
+          Start Autonomous Validation
+        </button>
+<button class="w-full sm:w-auto px-6 py-4 rounded-full bg-surface-container-high/80 text-on-surface font-body-md text-body-md hover:bg-surface-bright transition-all">
+          Request Institutional Demo
+        </button>
+</div>
+</div>
+</section>
+<!-- BESPOKE FOOTER DETAILS -->
+<div class="max-w-7xl mx-auto px-gutter-mobile md:px-margin pb-24 pt-space-md w-full">
+<div class="flex flex-col md:flex-row items-center justify-between text-on-surface-variant font-label-sm text-label-sm gap-4">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>TRACTIONLAB QUANT SYSTEMS INC.</span>
+<span>•</span>
+<span>ALL DATA SECURED VIA ZERO-KNOWLEDGE PROOF</span>
+</div>
+<div class="flex items-center gap-6">
+<a class="hover:text-primary transition-colors" href="#">Methodology</a>
+<a class="hover:text-primary transition-colors" href="#">Pricing Oracles</a>
+<a class="hover:text-primary transition-colors" href="#">Acquirer Terminals</a>
+<a class="hover:text-primary transition-colors" href="#">API Specs</a>
+</div>
+</div>
+</div>
+</div></main><footer class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_-1px_12px_rgba(0,0,0,0.3)]"><div class="max-w-7xl mx-auto px-gutter-mobile md:px-margin h-11 flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface">Live Platform Sync</span></div><div class="hidden sm:flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm"><span>v4.2.0-quant</span><span class="text-outline-variant">•</span><span>Statistical Confidence 99.4%</span></div></div><div class="flex items-center gap-space-sm text-on-surface-variant font-label-sm text-label-sm"><span class="hidden lg:inline text-right">Demo Market Intelligence Engine — Statistical confidence modeling</span><span class="font-body-sm text-body-sm text-secondary bg-surface-container-high px-2 py-0.5 rounded-full">Institutional Mode</span></div></div></footer></body></html>

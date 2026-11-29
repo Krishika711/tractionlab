@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: tractionlab
+    runtime: python
+    buildCommand: "cd ../frontend && npm ci && npm run build && cd ../backend && pip install -r requirements.txt && python seed.py"
+    startCommand: "uvicorn main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: DB_PATH
+        value: tractionlab.db
+      - key: CORS_ORIGINS
+        value: http://localhost:3000
+      - key: PUBLIC_BASE_URL
+        value: http://localhost:3000
+      - key: PYTHON_VERSION
+        value: 3.11.9
