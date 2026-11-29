@@ -223,6 +223,26 @@ def update_app(app_id: str, body: AppPatch):
         conn.close()
 
 
+@router.post("/intake")
+def extract_intake_only(body: IntakeRequest):
+    url = body.url
+    description = body.description or body.raw_text
+
+    try:
+        extracted = extract_intake(url=url, description=description)
+    except UnsafeURLError as ue:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(ue),
+        )
+    except LLMServiceError as le:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(le),
+        )
+    return extracted
+
+
 @router.post("/{app_id}/intake")
 def run_intake(app_id: str, body: IntakeRequest):
     conn = get_conn()

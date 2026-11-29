@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { AppProduct } from '../../types';
+import { api } from '../../api/client';
 import {
   Globe,
   FileText,
@@ -14,7 +15,8 @@ import {
   Users,
   Plus,
   Trash2,
-  AlertCircle
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react';
 
 export const OnboardingPage: React.FC = () => {
@@ -61,9 +63,35 @@ export const OnboardingPage: React.FC = () => {
     setStep(2);
   };
 
-  // Step 2 animated execution
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Step 2 animated execution with live API extraction
   useEffect(() => {
     if (step !== 2) return;
+
+    let isCancelled = false;
+
+    // Trigger backend extraction in parallel with animated stages
+    api.extractIntake(url.trim() || undefined, description.trim() || undefined)
+      .then((extracted) => {
+        if (!isCancelled && extracted) {
+          setExtractedData((prev) => ({
+            ...prev,
+            name: extracted.name || prev.name,
+            url: url.trim() || extracted.url || prev.url,
+            category: extracted.category || prev.category,
+            summary: extracted.summary || prev.summary,
+            target_user: extracted.target_user || prev.target_user,
+            features: extracted.features && extracted.features.length > 0 ? extracted.features : prev.features,
+            price: extracted.price || prev.price,
+            reachable_audience: extracted.reachable_audience || prev.reachable_audience,
+            margin: extracted.margin || prev.margin,
+          }));
+        }
+      })
+      .catch((err) => {
+        console.warn('Backend extractIntake failed, fallback used', err);
+      });
 
     const stageInterval = setInterval(() => {
       setAnalysisStage((prev) => {
@@ -71,46 +99,16 @@ export const OnboardingPage: React.FC = () => {
           return prev + 1;
         } else {
           clearInterval(stageInterval);
-          // Synthesize extracted profile
-          let derivedName = 'Custom Vibe App';
-          if (url.trim()) {
-            try {
-              const parsed = new URL(url.startsWith('http') ? url : `https://${url}`);
-              const host = parsed.hostname.replace('www.', '').split('.')[0];
-              derivedName = host.charAt(0).toUpperCase() + host.slice(1) + ' AI';
-            } catch (err) {
-              derivedName = 'VibeFlow AI';
-            }
-          } else if (description.trim()) {
-            const firstWords = description.trim().split(/\s+/).slice(0, 2).join(' ');
-            derivedName = firstWords.replace(/[^a-zA-Z0-9 ]/g, '') + ' Tool';
-          }
-
-          setExtractedData({
-            name: derivedName,
-            url: url.trim() || 'https://vibeapp.internal',
-            category: 'Developer Tools & SaaS',
-            summary:
-              description.trim() ||
-              'Autonomous workflow assistant that streamlines repetitive manual tasks for tech-forward teams.',
-            target_user: 'Indie software engineers, creators, and remote tech founders',
-            features: [
-              'Intelligent automated workflow engine',
-              'Real-time webhook and API integration',
-              'Deterministic privacy with local execution',
-            ],
-            price: 499,
-            reachable_audience: 5000,
-            margin: 0.60,
-          });
-
-          setTimeout(() => setStep(3), 800);
+          setTimeout(() => setStep(3), 600);
           return prev;
         }
       });
-    }, 900);
+    }, 700);
 
-    return () => clearInterval(stageInterval);
+    return () => {
+      isCancelled = true;
+      clearInterval(stageInterval);
+    };
   }, [step]);
 
   // Handle adding a feature in Step 3
@@ -131,10 +129,9 @@ export const OnboardingPage: React.FC = () => {
   };
 
   // Handle final submission in Step 3
-  const handleGenerateDemandTest = () => {
-    const newApp: AppProduct = {
-      id: `app-${Date.now()}`,
-      owner_id: 'user-current',
+  const handleGenerateDemandTest = async () => {
+    setIsGenerating(true);
+    const payload: Partial<AppProduct> = {
       name: extractedData.name || 'New App',
       url: extractedData.url || '',
       summary: extractedData.summary || '',
@@ -145,11 +142,34 @@ export const OnboardingPage: React.FC = () => {
       margin: Number(extractedData.margin) || 0.60,
       status: 'testing',
       category: extractedData.category || 'Productivity & SaaS',
-      created_at: new Date().toISOString(),
     };
 
-    addNewApp(newApp);
-    navigate('/studio');
+    try {
+      // 1. Create app in backend SQLite
+      const created = await api.createApp(payload);
+
+      // 2. Generate marketing copy (landing, 3 ads, posts) and persona resonance
+      await Promise.allSettled([
+        api.generateMarketing(created.id),
+        api.runPersonaResonance(created.id),
+      ]);
+
+      // 3. Set active app and navigate to studio
+      addNewApp(created);
+      navigate('/studio');
+    } catch (err) {
+      console.warn('Error in backend generation, creating local app fallback', err);
+      const fallbackApp: AppProduct = {
+        ...payload,
+        id: `app-${Date.now()}`,
+        owner_id: 'user-builder-1',
+        created_at: new Date().toISOString(),
+      } as AppProduct;
+      addNewApp(fallbackApp);
+      navigate('/studio');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -435,11 +455,21 @@ export const OnboardingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleGenerateDemandTest}
+                  disabled={isGenerating}
                   className="btn-gold w-full py-3.5 rounded-full text-xs font-semibold flex items-center justify-center gap-2 shadow-gallery-sm"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Generate Demand Test & Marketing Assets</span>
-                  <ArrowRight className="w-4 h-4" />
+                  {isGenerating ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Generating AI Ads, Landing Page & Persona Tests...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>Generate Demand Test & Marketing Assets</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </div>
             </div>

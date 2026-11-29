@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppProduct, UserRole, DemandScoreResult } from '../types';
 import { SEED_APPS, SEED_SCORES } from '../api/seedData';
+import { api } from '../api/client';
 
 interface AppContextType {
   activeApp: AppProduct;
@@ -35,7 +36,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [userRole, setUserRole] = useState<UserRole>('builder');
-  const [isDemoMode, setIsDemoMode] = useState<boolean>(true);
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
+
+  // Sync with backend on mount
+  useEffect(() => {
+    api.listApps()
+      .then((backendApps: AppProduct[]) => {
+        if (backendApps && Array.isArray(backendApps) && backendApps.length > 0) {
+          setAllApps(backendApps);
+          if (!backendApps.some((a) => a.id === activeAppId)) {
+            setActiveAppIdState(backendApps[0].id);
+          }
+        }
+      })
+      .catch((err: unknown) => {
+        console.warn('[AppContext] Falling back to local apps', err);
+      });
+  }, []);
 
   const activeApp = allApps.find((a) => a.id === activeAppId) || allApps[0] || SEED_APPS[0];
   const activeScore = SEED_SCORES[activeApp.id] || null;
@@ -50,12 +67,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAllApps(updated);
     setActiveAppId(newApp.id);
     localStorage.setItem('tractionlab_apps', JSON.stringify(updated));
+
+    // Also persist to backend
+    api.createApp(newApp).catch((err: unknown) => {
+      console.warn('[AppContext] Error syncing new app to backend', err);
+    });
   };
 
   const updateActiveApp = (updated: Partial<AppProduct>) => {
     const updatedList = allApps.map((a) => (a.id === activeApp.id ? { ...a, ...updated } : a));
     setAllApps(updatedList);
     localStorage.setItem('tractionlab_apps', JSON.stringify(updatedList));
+
+    // Also persist to backend
+    api.updateApp(activeApp.id, updated).catch((err: unknown) => {
+      console.warn('[AppContext] Error syncing app update to backend', err);
+    });
   };
 
   return (
